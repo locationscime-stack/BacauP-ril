@@ -483,8 +483,11 @@ setInterval(() => {
   fetch("/online.json").then(r => r.json()).then(d => {
     const el = document.getElementById("online-count");
     if (!el) return;
-    if (d.count > 0) el.textContent = "\u{1F7E2} " + d.count + " joueur" + (d.count > 1 ? "s" : "") + " connect\u00e9" + (d.count > 1 ? "s" : "") + " maintenant";
-    else el.textContent = "";
+    const meOpen = ws && ws.readyState === 1;
+    const others = (d.count || 0) - (meOpen ? 1 : 0);
+    if (others <= 0 && d.count <= 0) { el.textContent = ""; return; }
+    if (others === 0) { el.textContent = "\u{1F7E2} Vous \u00eates le seul joueur connect\u00e9"; return; }
+    el.textContent = "\u{1F7E2} Vous + " + others + " autre" + (others > 1 ? "s" : "") + " joueur" + (others > 1 ? "s" : "") + " connect\u00e9" + (others > 1 ? "s" : "");
   }).catch(() => {});
 }, 5000);
 
