@@ -392,6 +392,26 @@ function handleServer(msg) {
       hideOnlineAnswer();
       replay($("online-letter"));
       break;
+    case "VALIDATION":
+      stopOnlineTicker();
+      stopTension();
+      hideOnlineAnswer();
+      $("room-title").textContent = "VALIDATION · MANCHE " + msg.round;
+      $("online-countdown").textContent = "";
+      $("online-round").classList.remove("hidden");
+      $("online-letter").textContent = "";
+      $("online-theme").textContent = "« " + escapeHtml(msg.word) + " » — " + escapeHtml(msg.theme);
+      if (msg.winner === myPseudo) {
+        $("online-feedback").innerHTML = '<div class="msg-info">Réponse envoyée, les autres joueurs valident...</div>';
+      } else {
+        $("online-feedback").innerHTML = '<div class="msg-info">« ' + escapeHtml(msg.word) + ' » proposé par ' + escapeHtml(msg.winner) + ' pour ' + escapeHtml(msg.theme) + '. Ça compte ?</div><button id="vote-yes" class="btn">OUI</button><button id="vote-no" class="btn">NON</button>';
+        $("vote-yes").onclick = () => { $("online-feedback").innerHTML = '<div class="msg-info">Vote envoyé, en attente des autres...</div>'; wsSend({type:"VOTE", accept:true}); };
+        $("vote-no").onclick = () => { $("online-feedback").innerHTML = '<div class="msg-info">Vote envoyé, en attente des autres...</div>'; wsSend({type:"VOTE", accept:false}); };
+      }
+      break;
+    case "VOTE_REJET":
+      $("online-feedback").innerHTML = '<div class="conn-error">« ' + escapeHtml(msg.word) + ' » refusée par les joueurs !</div>';
+      break;
     case "THEME":
       $("online-theme").textContent = "THÈME : " + msg.theme;
       startOnlineTicker(msg.endsAt);
