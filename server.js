@@ -95,9 +95,27 @@ function handleBuzz(room, player, word) {
     return;
   }
   if (room.timer) clearTimeout(room.timer);
-  room.phase = 'INTERLUDE';
-  player.score = (player.score || 0) + 1;
-  broadcast(room, { type: 'MANCHE_GAGNEE', winner: player.name, word: w.slice(0, 40), letter: room.letter, theme: room.theme, round: room.round, players: publicPlayers(room) });
+  room.phase = 'VALIDATION';
+  room.pending = { player: player, word: w.slice(0, 40), votes: new Map(), endsAt: Date.now() + 8000 };
+  broadcast(room, { type: 'VALIDATION', word: w.slice(0, 40), winner: player.name, letter: room.letter, theme: room.theme, round: room.round, endsAt: room.pending.endsAt });
+  room.timer = setTimeout(() => resolveVote(room), 8000);
+}
+
+/* Validation de la reponse par les autres joueurs : majorite de rejets refuse le point, sinon il est attribue */
+function resolveVote(room) {
+  const p = room.pending;
+  if (!p) return;
+  room.pending = null;
+  if (room.timer) { clearTimeout(room.timer); room.timer = null; }
+  let rejects = 0;
+  for (const v of p.votes.values()) if (!v) rejects++;
+  const rejete = rejects > p.votes.size / 2;
+  if (rejete) {
+    broadcast(room, { type: 'VOTE_REJET', word: p.word, letter: room.letter, theme: room.theme, round: room.round, players: publicPlayers(room) });
+  } else {
+    p.player.score = (p.player.score || 0) + 1;
+    broadcast(room, { type: 'MANCHE_GAGNEE', winner: p.player.name, word: p.word, letter: room.letter, theme: room.theme, round: room.round, players: publicPlayers(room) });
+  }
   setTimeout(() => { if (rooms.get(room.code) && room.players.size >= 2) startRound(room); }, 3000);
 }
 
@@ -179,6 +197,13 @@ wss.on('connection', (ws) => {
       case 'BUZZ': {
         if (!room || !player) return;
         handleBuzz(room, player, m.word);
+        break;
+      }
+      case 'VOTE': {
+        if (!room || !player || room.phase !== 'VALIDATION' || !room.pending) return;
+        if (player.name === room.pending.player.name) return;
+        room.pending.votes.set(player.name, !!m.accept);
+        if (room.pending.votes.size >= room.players.size - 1) resolveVote(room);
         break;
       }
       case 'QUITTER': {
