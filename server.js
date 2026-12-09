@@ -1,150 +1,194 @@
-const express = require("express");
-const http = require("http");
-const { WebSocketServer } = require("ws");
-const path = require("path");
+/* BacauPeril - serveur jeu du baccalaureat (mecanisme identique a NuitNoire : WebSocket pur, salons par code) */
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const { WebSocketServer } = require('ws');
 
-const app = express();
-const server = http.createServer(app);
-const wss = new WebSocketServer({ server: server });
-app.use(express.static(path.join(__dirname)));
+const PORT = process.env.PORT || 3000;
+
+/* Code invite requis pour acceder au jeu (variable d'env BP_ACCESS_CODE, 'B-6667' par defaut ; chaine vide = acces libre) */
+const ACCESS_CODE = (process.env.BP_ACCESS_CODE !== undefined ? process.env.BP_ACCESS_CODE : 'B-6667').trim();
 
 const THEMES = ["Animal","Ville","Pays","Métier","Fruit ou légume","Sport","Objet","Prénom","Marque","Film ou série","Musique","Plat","Fleur ou arbre","Vêtement","Insecte","Couleur","Capital","Monument","Boisson"];
 const LETTERS = "ABCDEFGHJKLMNPRSTVWZ".split("");
 const ROUND_TIME = 60;
-const rand = arr => arr[Math.floor(Math.random() * arr.length)];
+const rand = a => a[Math.floor(Math.random()*a.length)];
 
-let rooms = {};
-let nextRoomId = 1;
+/* ---------- Salons (identique NuitNoire) ---------- */
+const rooms = new Map(); // code -> room
 
-function send(ws, obj) { if (ws.readyState === 1) ws.send(JSON.stringify(obj)); }
-
-function roomSummary(r) { return { id: r.id, count: r.players.size, started: r.phase !== "lobby" }; }
-
-function broadcastRooms() {
-  const list = Object.values(rooms).map(roomSummary);
-  const msg = JSON.stringify({ type: "rooms", rooms: list });
-  wss.clients.forEach(ws => { if (ws.wantRooms && ws.readyState === 1) ws.send(msg); });
+function makeCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let c;
+  do { c = Array.from({length:4}, () => chars[Math.floor(Math.random()*chars.length)]).join(''); }
+  while (rooms.has(c));
+  return c;
 }
 
-function broadcastRoom(r, obj) { r.players.forEach(ws => send(ws, obj)); }
-
-function playersList(r) {
-  const arr = [];
-  r.players.forEach(ws => arr.push({ pseudo: ws.pseudo, score: ws.score || 0 }));
-  return arr;
+function newRoom() {
+  const room = {
+    code: makeCode(),
+    players: new Map(),
+    phase: 'LOBBY',
+    round: 0,
+    letter: '', theme: '',
+    timer: null,
+    endsAt: 0,
+  };
+  rooms.set(room.code, room);
+  return room;
 }
 
-function startRound(r) {
-  r.phase = "countdown";
-  r.roundNumber = (r.roundNumber || 0) + 1;
-  broadcastRooms();
-  broadcastRoom(r, { type: "countdown", n: 3, round: r.roundNumber });
-  r.hostTimer = setTimeout(() => {
-    if (!rooms[r.id]) return;
-    r.letter = rand(LETTERS);
-    r.phase = "letter";
-    broadcastRoom(r, { type: "letter", letter: r.letter, round: r.roundNumber });
-    r.hostTimer = setTimeout(() => {
-      if (!rooms[r.id]) return;
-      r.theme = rand(THEMES);
-      r.phase = "answer";
-      r.endsAt = Date.now() + ROUND_TIME * 1000;
-      broadcastRoom(r, { type: "theme", theme: r.theme, letter: r.letter, endsAt: r.endsAt, round: r.roundNumber, players: playersList(r) });
-      r.hostTimer = setTimeout(() => {
-        if (!rooms[r.id]) return;
-        r.phase = "timeout";
-        broadcastRoom(r, { type: "roundTimeout", letter: r.letter, theme: r.theme, round: r.roundNumber });
-        setTimeout(() => { if (rooms[r.id] && r.players.size >= 2) startRound(r); }, 2500);
+function publicPlayers(room) {
+  return [...room.players.values()].map(p => ({ name: p.name, score: p.score, host: p.host }));
+}
+
+function broadcast(room, msg) {
+  for (const p of room.players.values()) {
+    if (p.ws.readyState === 1) p.ws.send(JSON.stringify(msg));
+  }
+}
+
+function startRound(room) {
+  room.phase = 'JEU';
+  room.round++;
+  broadcast(room, { type: 'DECOMPTE', n: 3, round: room.round });
+  room.timer = setTimeout(() => {
+    room.letter = rand(LETTERS);
+    broadcast(room, { type: 'LETTRE', letter: room.letter, round: room.round });
+    room.timer = setTimeout(() => {
+      room.theme = rand(THEMES);
+      room.endsAt = Date.now() + ROUND_TIME * 1000;
+      broadcast(room, { type: 'THEME', theme: room.theme, letter: room.letter, endsAt: room.endsAt, round: room.round, players: publicPlayers(room) });
+      room.timer = setTimeout(() => {
+        broadcast(room, { type: 'TEMPS_ECOULE', letter: room.letter, theme: room.theme, round: room.round });
+        setTimeout(() => { if (rooms.get(room.code) && room.players.size >= 2) startRound(room); }, 2500);
       }, ROUND_TIME * 1000);
     }, 3000);
   }, 3000);
 }
 
-function handleBuzz(r, ws) {
-  if (r.phase !== "answer") return;
-  clearTimeout(r.hostTimer);
-  r.phase = "won";
-  ws.score = (ws.score || 0) + 1;
-  broadcastRoom(r, { type: "roundWon", winner: ws.pseudo, letter: r.letter, theme: r.theme, round: r.roundNumber, players: playersList(r) });
-  setTimeout(() => { if (rooms[r.id] && r.players.size >= 2) startRound(r); }, 3000);
-}
-
-function joinRoom(ws, id) {
-  const r = rooms[id];
-  if (!r) { send(ws, { type: "error", msg: "Salon introuvable" }); return; }
-  leaveRoom(ws);
-  ws.roomId = id;
-  ws.score = 0;
-  ws.wantRooms = false;
-  r.players.add(ws);
-  broadcastRoom(r, { type: "lobby", roomId: id, players: playersList(r) });
-  broadcastRooms();
-  if (r.players.size >= 2 && r.phase === "lobby") {
-    clearTimeout(r.hostTimer);
-    r.hostTimer = setTimeout(() => { if (rooms[id] && r.players.size >= 2) startRound(r); }, 1500);
+function tryStart(room) {
+  if (room.players.size >= 2 && room.phase === 'LOBBY') {
+    if (room.timer) clearTimeout(room.timer);
+    room.timer = setTimeout(() => { if (rooms.get(room.code) && room.players.size >= 2) startRound(room); }, 1500);
+    broadcast(room, { type: 'LOG', text: '2 joueurs atteints : la partie commence !' });
   }
 }
 
-function leaveRoom(ws) {
-  const id = ws.roomId;
-  if (!id) return;
-  const r = rooms[id];
-  ws.roomId = null;
-  if (!r) return;
-  r.players.delete(ws);
-  if (r.players.size === 0) {
-    clearTimeout(r.hostTimer);
-    delete rooms[id];
-  } else if (r.players.size < 2 && r.phase !== "lobby") {
-    clearTimeout(r.hostTimer);
-    r.phase = "lobby";
-    broadcastRoom(r, { type: "lobby", roomId: id, players: playersList(r) });
-  } else if (r.phase === "lobby") {
-    broadcastRoom(r, { type: "lobby", roomId: id, players: playersList(r) });
-  }
-  broadcastRooms();
+function handleBuzz(room, player) {
+  if (room.phase !== 'JEU' || !room.endsAt || Date.now() > room.endsAt) return;
+  if (room.timer) clearTimeout(room.timer);
+  room.phase = 'INTERLUDE';
+  player.score = (player.score || 0) + 1;
+  broadcast(room, { type: 'MANCHE_GAGNEE', winner: player.name, letter: room.letter, theme: room.theme, round: room.round, players: publicPlayers(room) });
+  setTimeout(() => { if (rooms.get(room.code) && room.players.size >= 2) startRound(room); }, 3000);
 }
 
-wss.on("connection", (ws) => {
-  ws.score = 0;
-  ws.wantRooms = false;
-  ws.roomId = null;
-  ws.pseudo = "Joueur";
+const server = http.createServer((req, res) => {
+  let file = req.url === '/' ? '/index.html' : req.url.split('?')[0];
+  const p = path.join(__dirname, file);
+  if (!p.startsWith(__dirname) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) {
+    res.writeHead(404); res.end('404'); return;
+  }
+  const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' }[path.extname(p)] || 'application/octet-stream';
+  res.writeHead(200, { 'Content-Type': mime, 'Cache-Control': 'no-cache, must-revalidate' });
+  fs.createReadStream(p).pipe(res);
+});
 
-  ws.on("message", (data) => {
-    let msg;
-    try { msg = JSON.parse(data); } catch (e) { return; }
-    switch (msg.type) {
-      case "listRooms":
-        ws.wantRooms = true;
-        send(ws, { type: "rooms", rooms: Object.values(rooms).map(roomSummary) });
-        break;
-      case "setPseudo":
-        ws.pseudo = String(msg.pseudo || "").slice(0, 20).trim() || "Joueur";
-        send(ws, { type: "pseudoOk", pseudo: ws.pseudo });
-        break;
-      case "createRoom": {
-        const id = "salon-" + (nextRoomId++);
-        rooms[id] = { id, phase: "lobby", players: new Set(), hostTimer: null, roundNumber: 0, letter: "", theme: "", endsAt: 0 };
-        joinRoom(ws, id);
-        break;
-      }
-      case "joinRoom":
-        joinRoom(ws, String(msg.roomId || ""));
-        break;
-      case "buzz": {
-        const r = rooms[ws.roomId];
-        if (r) handleBuzz(r, ws);
+const wss = new WebSocketServer({ server });
+let nextId = 1;
+
+wss.on('connection', (ws) => {
+  let player = null, room = null;
+
+  ws.on('message', (raw) => {
+    let m; try { m = JSON.parse(raw); } catch { return; }
+    switch (m.type) {
+      case 'ACCESS': {
+        if (!ACCESS_CODE || String(m.code || '').trim().toUpperCase() === ACCESS_CODE.toUpperCase()) {
+          ws.__access = true;
+          ws.send(JSON.stringify({ type: 'ACCESS_OK' }));
+        } else {
+          ws.send(JSON.stringify({ type: 'ERREUR', text: 'Code invité invalide.' }));
+        }
         break;
       }
-      case "leaveRoom":
-        leaveRoom(ws);
+      case 'LIST_SALONS': {
+        if (ACCESS_CODE && !ws.__access) { ws.send(JSON.stringify({ type: 'ERREUR', text: 'Code invité requis.' })); return; }
+        ws.send(JSON.stringify({ type: 'SALONS', salons: [...rooms.values()].filter(r => r.phase === 'LOBBY').map(r => ({ code: r.code, count: r.players.size })) }));
         break;
+      }
+      case 'CREATE': {
+        if (ACCESS_CODE && !ws.__access) { ws.send(JSON.stringify({ type: 'ERREUR', text: 'Code invité requis.' })); return; }
+        room = newRoom();
+        player = { id: nextId++, name: (m.name || 'Joueur').slice(0, 20), ws, score: 0, host: true };
+        room.players.set(player.id, player);
+        ws.__player = player; ws.__room = room;
+        ws.send(JSON.stringify({ type: 'BIENVENUE', code: room.code, you: player.name, host: true }));
+        broadcast(room, { type: 'LOBBY', players: publicPlayers(room), code: room.code });
+        break;
+      }
+      case 'JOIN': {
+        if (ACCESS_CODE && !ws.__access) { ws.send(JSON.stringify({ type: 'ERREUR', text: 'Code invité requis.' })); return; }
+        const r = rooms.get(String(m.code || '').toUpperCase());
+        if (!r || r.phase !== 'LOBBY') { ws.send(JSON.stringify({ type: 'ERREUR', text: 'Salon introuvable ou partie en cours.' })); return; }
+        const nm = (m.name || 'Joueur').slice(0, 20);
+        const prev = [...r.players.values()].find(p => p.name === nm && p.ws.readyState !== 1);
+        if (prev) {
+          prev.ws = ws; player = prev; room = r; ws.__player = prev; ws.__room = r;
+          ws.send(JSON.stringify({ type: 'BIENVENUE', code: r.code, you: prev.name, host: prev.host }));
+          broadcast(r, { type: 'LOBBY', players: publicPlayers(r), code: r.code });
+          tryStart(r);
+          break;
+        }
+        const existing = [...r.players.values()].find(p => p.name === nm && p.ws.readyState === 1);
+        if (existing) { ws.send(JSON.stringify({ type: 'ERREUR', text: 'Pseudo déjà pris.' })); return; }
+        room = r;
+        player = { id: nextId++, name: nm, ws, score: 0, host: false };
+        r.players.set(player.id, player);
+        ws.__player = player; ws.__room = r;
+        ws.send(JSON.stringify({ type: 'BIENVENUE', code: r.code, you: player.name, host: false }));
+        broadcast(r, { type: 'LOBBY', players: publicPlayers(r), code: r.code });
+        tryStart(r);
+        break;
+      }
+      case 'BUZZ': {
+        if (!room || !player) return;
+        handleBuzz(room, player);
+        break;
+      }
+      case 'QUITTER': {
+        if (room && player) {
+          room.players.delete(player.id);
+          if (room.players.size === 0) { if (room.timer) clearTimeout(room.timer); rooms.delete(room.code); }
+          else {
+            broadcast(room, { type: 'LOBBY', players: publicPlayers(room), code: room.code });
+            if (room.players.size < 2 && room.phase !== 'LOBBY') {
+              if (room.timer) clearTimeout(room.timer);
+              room.phase = 'LOBBY';
+              broadcast(room, { type: 'LOG', text: 'Plus assez de joueurs : retour au lobby.' });
+            }
+          }
+        }
+        player = null; room = null; ws.__player = null; ws.__room = null;
+        break;
+      }
     }
   });
 
-  ws.on("close", () => { leaveRoom(ws); ws.wantRooms = false; broadcastRooms(); });
+  ws.on('close', () => {
+    if (room && player) {
+      player.ws = { readyState: 3, send(){} };
+      if (room.phase === 'LOBBY') {
+        room.players.delete(player.id);
+        if (room.players.size === 0) { if (room.timer) clearTimeout(room.timer); rooms.delete(room.code); }
+        else broadcast(room, { type: 'LOBBY', players: publicPlayers(room), code: room.code });
+      } else {
+        broadcast(room, { type: 'LOG', text: player.name + ' s\u2019est déconnecté.' });
+      }
+    }
+  });
 });
 
-const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log("BacauPeril en ligne sur le port " + PORT));
+server.listen(PORT, () => console.log('BacauPeril démarré sur le port ' + PORT));
