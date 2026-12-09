@@ -15,7 +15,7 @@ const ROUND_TIME = 60;
 const rand = a => a[Math.floor(Math.random()*a.length)];
 
 /* ---------- Salons (identique NuitNoire) ---------- */
-const rooms = new Map(); // code -> room
+const rooms = new Map();
 
 function makeCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -76,12 +76,17 @@ function tryStart(room) {
   }
 }
 
-function handleBuzz(room, player) {
+function handleBuzz(room, player, word) {
   if (room.phase !== 'JEU' || !room.endsAt || Date.now() > room.endsAt) return;
+  const w = String(word || '').trim();
+  if (!w || w.toUpperCase().indexOf(room.letter) !== 0) {
+    player.ws.send(JSON.stringify({ type: 'ERREUR', text: 'Le mot doit commencer par ' + room.letter + ' !' }));
+    return;
+  }
   if (room.timer) clearTimeout(room.timer);
   room.phase = 'INTERLUDE';
   player.score = (player.score || 0) + 1;
-  broadcast(room, { type: 'MANCHE_GAGNEE', winner: player.name, letter: room.letter, theme: room.theme, round: room.round, players: publicPlayers(room) });
+  broadcast(room, { type: 'MANCHE_GAGNEE', winner: player.name, word: w.slice(0, 40), letter: room.letter, theme: room.theme, round: room.round, players: publicPlayers(room) });
   setTimeout(() => { if (rooms.get(room.code) && room.players.size >= 2) startRound(room); }, 3000);
 }
 
@@ -155,7 +160,7 @@ wss.on('connection', (ws) => {
       }
       case 'BUZZ': {
         if (!room || !player) return;
-        handleBuzz(room, player);
+        handleBuzz(room, player, m.word);
         break;
       }
       case 'QUITTER': {
