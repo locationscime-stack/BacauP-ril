@@ -147,6 +147,14 @@ const wss = new WebSocketServer({ server });
 let nextId = 1;
 
 let onlineCount = 0;
+setInterval(() => {
+  for (const client of wss.clients) {
+    if (client.__dead) { try { client.terminate(); } catch(e) {} continue; }
+    client.__dead = true;
+    client.once('pong', () => { client.__dead = false; });
+    try { client.ping(); } catch(e) {}
+  }
+}, 30000);
 wss.on('connection', (ws) => {
   onlineCount++;
   let player = null, room = null;
@@ -181,9 +189,9 @@ wss.on('connection', (ws) => {
       case 'JOIN': {
         if (ACCESS_CODE && !ws.__access) { ws.send(JSON.stringify({ type: 'ERREUR', text: 'Code invité requis.' })); return; }
         const r = rooms.get(String(m.code || '').toUpperCase());
-        if (!r || r.phase !== 'LOBBY') { ws.send(JSON.stringify({ type: 'ERREUR', text: 'Salon introuvable ou partie en cours.' })); return; }
         const nm = (m.name || 'Joueur').slice(0, 20);
-        const prev = [...r.players.values()].find(p => p.name === nm && p.ws.readyState !== 1);
+        const prev = r ? [...r.players.values()].find(p => p.name === nm && p.ws.readyState !== 1) : null;
+        if (!r || (r.phase !== 'LOBBY' && !prev)) { ws.send(JSON.stringify({ type: 'ERREUR', text: 'Salon introuvable ou partie en cours.' })); return; }
         if (prev) {
           prev.ws = ws; player = prev; room = r; ws.__player = prev; ws.__room = r;
           ws.send(JSON.stringify({ type: 'BIENVENUE', code: r.code, you: prev.name, host: prev.host }));
