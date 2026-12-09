@@ -71,7 +71,6 @@ function startRound(room) {
       room.theme = rand(THEMES);
       room.endsAt = Date.now() + ROUND_TIME * 1000;
       broadcast(room, { type: 'THEME', theme: room.theme, letter: room.letter, endsAt: room.endsAt, round: room.round, players: publicPlayers(room) });
-      startBomb(room);
       room.timer = setTimeout(() => {
         broadcast(room, { type: 'TEMPS_ECOULE', letter: room.letter, theme: room.theme, round: room.round });
         setTimeout(() => { if (rooms.get(room.code) && room.players.size >= 2) startRound(room); }, 2500);
@@ -128,11 +127,6 @@ const server = http.createServer((req, res) => {
     res.end(LOGO_PNG);
     return;
   }
-  if (url === '/online.json') {
-    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
-    res.end(JSON.stringify({ count: onlineCount }));
-    return;
-  }
   let file = url === '/' ? '/index.html' : url;
   const p = path.join(__dirname, file);
   if (!p.startsWith(__dirname) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) {
@@ -146,17 +140,7 @@ const server = http.createServer((req, res) => {
 const wss = new WebSocketServer({ server });
 let nextId = 1;
 
-let onlineCount = 0;
-setInterval(() => {
-  for (const client of wss.clients) {
-    if (client.__dead) { try { client.terminate(); } catch(e) {} continue; }
-    client.__dead = true;
-    client.once('pong', () => { client.__dead = false; });
-    try { client.ping(); } catch(e) {}
-  }
-}, 30000);
 wss.on('connection', (ws) => {
-  onlineCount++;
   let player = null, room = null;
 
   ws.on('message', (raw) => {
@@ -249,7 +233,6 @@ wss.on('connection', (ws) => {
   });
 
   ws.on('close', () => {
-    onlineCount = Math.max(0, onlineCount - 1);
     if (room && player) {
       player.ws = { readyState: 3, send(){} };
       if (room.phase === 'LOBBY') {
