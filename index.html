@@ -18,13 +18,13 @@
   input:focus { outline:none; box-shadow:0 0 28px rgba(0,240,255,.6); }
   .btn { font-family:'Bungee',cursive; font-size:clamp(1.1rem,4vw,1.5rem); padding:.9rem 2.2rem; border:none; border-radius:14px; background:linear-gradient(90deg,#00c3ff,#ff2d95); color:#fff; cursor:pointer; margin:1rem .5rem 0; letter-spacing:1px; box-shadow:0 0 22px rgba(255,45,149,.5); transition:transform .12s, box-shadow .12s; }
   .btn:hover { transform:scale(1.06); box-shadow:0 0 34px rgba(255,45,149,.85); }
-  .home-btn { position:fixed; top:1rem; left:1rem; z-index:10; font-family:'Chakra Petch'; font-weight:700; font-size:1.05rem; padding:.5rem 1.1rem; background:#141830; color:var(--neon); border:2px solid var(--neon); border-radius:22px; cursor:pointer; }
+  .home-btn { position:fixed; top:1rem; left:1rem; z-index:10; font-weight:700; font-size:1.05rem; padding:.5rem 1.1rem; background:#141830; color:var(--neon); border:2px solid var(--neon); border-radius:22px; cursor:pointer; }
   .gate-error { color:#ff5b5b; margin-top:1rem; font-size:1.2rem; font-weight:700; }
   .mode-btn { display:inline-block; width:min(260px,42vw); margin:1.2rem .6rem; padding:1.8rem 1rem; font-family:'Bungee',cursive; font-size:clamp(1.2rem,4.5vw,1.6rem); border:3px solid #2a2f55; border-radius:18px; background:linear-gradient(160deg,#141830,#1c1240); color:#fff; cursor:pointer; letter-spacing:1px; transition:all .15s; }
   .mode-btn .ico { font-size:3rem; display:block; margin-bottom:.6rem; }
   .mode-btn small { font-family:'Chakra Petch'; font-size:.95rem; color:#9aa3c7; letter-spacing:0; }
   .mode-btn:hover { border-color:var(--pink); box-shadow:0 0 30px rgba(255,45,149,.6); transform:translateY(-4px); }
-  #countdown, #local-countdown, #online-countdown { font-family:'Bungee',cursive; font-size:clamp(6rem,22vw,10rem); color:var(--yellow); text-shadow:0 0 40px rgba(255,212,0,.8); animation:pop .3s; }
+  .countdown { font-family:'Bungee',cursive; font-size:clamp(6rem,22vw,10rem); color:var(--yellow); text-shadow:0 0 40px rgba(255,212,0,.8); animation:pop .3s; }
   @keyframes pop { from{transform:scale(2.2); opacity:0;} to{transform:scale(1); opacity:1;} }
   .big-letter { font-family:'Bungee',cursive; font-size:clamp(9rem,38vw,16rem); line-height:1; background:linear-gradient(180deg,var(--neon),var(--pink)); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 0 25px rgba(0,240,255,.6)); animation:pop .25s; }
   .theme-text { font-size:clamp(1.5rem,6vw,2.4rem); margin-top:.8rem; color:var(--yellow); font-weight:700; text-transform:uppercase; letter-spacing:2px; text-shadow:0 0 18px rgba(255,212,0,.5); }
@@ -43,6 +43,7 @@
   .players-list div { font-size:clamp(1.1rem,4vw,1.4rem); padding:.35rem; color:#dfe4ff; }
   .players-list .sc { font-family:'Bungee'; color:var(--green); }
   .room-title { font-family:'Bungee'; font-size:clamp(1.2rem,4.5vw,1.7rem); color:var(--neon); text-shadow:0 0 14px rgba(0,240,255,.5); }
+  .code-big { font-family:'Bungee',cursive; font-size:clamp(2.6rem,12vw,4.5rem); color:var(--yellow); text-shadow:0 0 30px rgba(255,212,0,.7); letter-spacing:6px; margin-top:.6rem; }
   .conn-error { color:#ff5b5b; font-weight:700; margin-top:1rem; font-size:1.1rem; }
 </style>
 </head>
@@ -55,7 +56,7 @@
   <p class="sub">Entrez le code invité</p>
   <input id="code-input" placeholder="B-XXXX" maxlength="8" autocomplete="off">
   <br><button id="code-btn" class="btn">ENTRER</button>
-  <div id="gate-error" class="gate-error hidden">Code invalide.</div>
+  <div id="gate-error" class="gate-error hidden"></div>
 </div>
 
 <div id="page-mode" class="page hidden">
@@ -68,7 +69,7 @@
 </div>
 
 <div id="page-local" class="page hidden">
-  <div id="local-countdown"></div>
+  <div id="local-countdown" class="countdown"></div>
   <div id="local-round" class="hidden">
     <div id="local-letter" class="big-letter"></div>
     <div id="local-theme" class="theme-text"></div>
@@ -88,15 +89,18 @@
 
 <div id="page-rooms" class="page hidden">
   <h1>SALONS</h1>
-  <p class="sub">Crée un salon ou rejoins-en un</p>
   <button id="create-room-btn" class="big-create">&#10133; CRÉER UN SALON</button>
   <p class="sub" style="margin-top:1.6rem">Salons ouverts :</p>
   <div id="rooms-list" style="margin-top:.6rem"></div>
+  <p class="sub" style="margin-top:1.4rem">Ou rejoins par code :</p>
+  <input id="join-code-input" placeholder="ABCD" maxlength="4" autocomplete="off" style="text-transform:uppercase;letter-spacing:.3em">
+  <br><button id="join-code-btn" class="btn">REJOINDRE</button>
 </div>
 
 <div id="page-online-game" class="page hidden">
   <div id="room-title" class="room-title"></div>
-  <div id="online-countdown"></div>
+  <div id="room-code" class="code-big hidden"></div>
+  <div id="online-countdown" class="countdown"></div>
   <div id="online-round" class="hidden">
     <div id="online-letter" class="big-letter"></div>
     <div id="online-theme" class="theme-text"></div>
@@ -104,7 +108,8 @@
     <button id="online-stop" class="stop-btn hidden">STOP</button>
     <div id="online-feedback"></div>
   </div>
-  <div id="players-list" class="players-list"></div>
+  <div id="online-players" class="players-list"></div>
+  <div id="online-log" class="msg-info"></div>
 </div>
 
 <script>
@@ -123,16 +128,22 @@ function showPage(id) {
 }
 $("home-btn").onclick = () => {
   stopLocalRound();
-  if (ws) wsSend({type:"leaveRoom"});
-  $("room-title").textContent = "";
-  $("players-list").innerHTML = "";
+  wsSend({type:"QUITTER"});
+  wsSend({type:"LIST_SALONS"});
+  $("room-title").textContent = ""; $("room-code").classList.add("hidden");
+  $("online-players").innerHTML = ""; $("online-log").textContent = "";
+  inRoom = false;
   showPage("page-mode");
 };
 
-/* ---- Code invité ---- */
+/* ---- Code invité (validé aussi côté serveur, mécanisme NuitNoire) ---- */
 function checkCode() {
-  if ($("code-input").value.trim().toUpperCase() === INVITE_CODE) showPage("page-mode");
-  else { $("gate-error").classList.remove("hidden"); $("code-input").value = ""; }
+  const code = $("code-input").value.trim();
+  if (!code) return;
+  $("gate-error").classList.add("hidden");
+  connectWs(() => {
+    wsSend({type:"ACCESS", code: code});
+  });
 }
 $("code-btn").onclick = checkCode;
 $("code-input").addEventListener("keydown", e => { if (e.key === "Enter") checkCode(); });
@@ -155,13 +166,14 @@ function startLocalRound() {
   }, 1000);
 }
 function stopLocalRound() { clearInterval(localTimer); clearInterval(localTick); localTimer = null; localTick = null; }
+function replay(el) { el.style.animation = "none"; void el.offsetWidth; el.style.animation = ""; }
 function showLocalLetter() {
   const letter = rand(LETTERS);
   $("local-round").classList.remove("hidden");
   $("local-letter").textContent = letter;
   $("local-theme").textContent = "";
   hideLocalAnswer();
-  $("local-letter").style.animation = "none"; void $("local-letter").offsetWidth; $("local-letter").style.animation = "";
+  replay($("local-letter"));
   localTimer = setTimeout(() => showLocalTheme(letter), 3000);
 }
 function showLocalTheme(letter) {
@@ -188,8 +200,23 @@ $("local-stop").onclick = () => {
   setTimeout(startLocalRound, 1800);
 };
 
-/* ---- MODE EN LIGNE ---- */
-let ws = null, myPseudo = "", roomWatch = null;
+/* ---- MODE EN LIGNE : protocole NuitNoire ---- */
+let ws = null, myPseudo = "", roomWatch = null, inRoom = false;
+
+function connectWs(onOpen) {
+  if (ws && ws.readyState === 1) { onOpen(); return; }
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  try { ws = new WebSocket(proto + "://" + location.host); } catch (e) { connFail(); return; }
+  ws.onopen = onOpen;
+  ws.onmessage = e => { try { handleServer(JSON.parse(e.data)); } catch(err){} };
+  ws.onerror = connFail;
+  ws.onclose = () => { ws = null; if (inRoom) { inRoom = false; alert("Connexion perdue."); showPage("page-mode"); } };
+}
+function connFail() {
+  $("gate-error").textContent = "Connexion impossible : le mode en ligne doit être joué via l'URL Render.";
+  $("gate-error").classList.remove("hidden");
+}
+function wsSend(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
 
 $("btn-online").onclick = () => { showPage("page-pseudo"); $("pseudo-input").focus(); };
 $("pseudo-btn").onclick = submitPseudo;
@@ -199,106 +226,127 @@ function submitPseudo() {
   if (!p) { $("pseudo-error").classList.remove("hidden"); return; }
   myPseudo = p;
   $("pseudo-error").classList.add("hidden");
-  connectWs();
+  if (ws && ws.readyState === 1) showPage("page-rooms");
+  else connectWs(() => { wsSend({type:"ACCESS", code: INVITE_CODE}); showPage("page-rooms"); });
 }
-function connectWs() {
-  if (ws && ws.readyState === 1) { afterConnect(); return; }
-  if (ws) ws.onclose = null;
-  const proto = location.protocol === "https:" ? "wss" : "ws";
-  try { ws = new WebSocket(proto + "://" + location.host); } catch (e) { ws = null; }
-  if (!ws) return;
-  ws.onopen = () => { wsSend({type:"setPseudo", pseudo: myPseudo}); afterConnect(); };
-  ws.onmessage = e => { try { handleServer(JSON.parse(e.data)); } catch(err){} };
-  ws.onerror = () => { $("rooms-list").innerHTML = '<div class="conn-error">Connexion impossible. Le mode en ligne doit être joué via l\'URL Render (bacau-peril.onrender.com), pas en local.</div>'; };
-}
-function wsSend(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
-function afterConnect() { showPage("page-rooms"); }
 
 function startRoomWatch() {
   stopRoomWatch();
-  const ask = () => wsSend({type:"listRooms"});
+  const ask = () => wsSend({type:"LIST_SALONS"});
   ask();
   roomWatch = setInterval(ask, 2000);
 }
 function stopRoomWatch() { if (roomWatch) { clearInterval(roomWatch); roomWatch = null; } }
 
-$("create-room-btn").onclick = () => { if (ws && ws.readyState === 1) wsSend({type:"createRoom"}); };
+$("create-room-btn").onclick = () => wsSend({type:"CREATE", name: myPseudo});
+$("join-code-btn").onclick = joinByCode;
+$("join-code-input").addEventListener("keydown", e => { if (e.key === "Enter") joinByCode(); });
+function joinByCode() {
+  const c = $("join-code-input").value.trim().toUpperCase();
+  if (c.length !== 4) { $("rooms-list").innerHTML = '<div class="conn-error">Code salon à 4 caractères.</div>'; return; }
+  wsSend({type:"JOIN", code: c, name: myPseudo});
+}
 
 function handleServer(msg) {
   switch (msg.type) {
-    case "rooms": {
+    case "ACCESS_OK":
+      showPage("page-mode");
+      break;
+    case "SALONS": {
+      if (inRoom) break;
       const list = $("rooms-list");
       list.innerHTML = "";
-      const open = msg.rooms.filter(r => !r.started);
+      const open = msg.salons || [];
       if (open.length === 0) list.innerHTML = '<div class="msg-info">Aucun salon ouvert... crée le premier !</div>';
       open.forEach(r => {
         const b = document.createElement("button");
         b.className = "room-item";
-        b.innerHTML = "<span>&#127918; " + escapeHtml(r.id) + " &nbsp;·&nbsp; " + r.count + " joueur(s)</span><span class=\"join-tag\">REJOINDRE &rarr;</span>";
-        b.onclick = () => wsSend({type:"joinRoom", roomId: r.id});
+        b.innerHTML = "<span>&#127918; " + escapeHtml(r.code) + " &nbsp;·&nbsp; " + r.count + " joueur(s)</span><span class=\"join-tag\">REJOINDRE &rarr;</span>";
+        b.onclick = () => wsSend({type:"JOIN", code: r.code, name: myPseudo});
         list.appendChild(b);
       });
       break;
     }
-    case "lobby":
+    case "BIENVENUE":
+      inRoom = true;
+      stopRoomWatch();
       showPage("page-online-game");
+      $("room-code").textContent = msg.code;
+      $("room-code").classList.remove("hidden");
+      $("online-countdown").textContent = "";
+      $("online-round").classList.add("hidden");
+      $("online-feedback").innerHTML = "";
+      break;
+    case "LOBBY":
+      inRoom = true;
+      showPage("page-online-game");
+      $("room-code").textContent = msg.code;
+      $("room-code").classList.remove("hidden");
       $("online-countdown").textContent = "";
       $("online-round").classList.add("hidden");
       $("online-feedback").innerHTML = "";
       const nb = msg.players.length;
-      $("room-title").textContent = msg.roomId.toUpperCase() + (nb < 2 ? " — EN ATTENTE (" + nb + "/2)..." : " — C'EST PARTI !");
+      $("room-title").textContent = nb < 2 ? "EN ATTENTE DE JOUEURS (" + nb + "/2)" : "C'EST PARTI !";
+      $("online-log").textContent = nb < 2 ? "Partage le code " + msg.code + " à tes amis !" : "";
       renderPlayers(msg.players);
       break;
-    case "countdown":
+    case "DECOMPTE":
       showPage("page-online-game");
       $("online-round").classList.add("hidden");
       $("online-feedback").innerHTML = "";
       $("room-title").textContent = "MANCHE " + msg.round;
       $("online-countdown").textContent = msg.n;
-      $("online-countdown").style.animation = "none"; void $("online-countdown").offsetWidth; $("online-countdown").style.animation = "";
+      replay($("online-countdown"));
       let n = msg.n;
       const c = setInterval(() => {
         n--;
-        if (n > 0) { $("online-countdown").textContent = n; $("online-countdown").style.animation = "none"; void $("online-countdown").offsetWidth; $("online-countdown").style.animation = ""; }
+        if (n > 0) { $("online-countdown").textContent = n; replay($("online-countdown")); }
         else { clearInterval(c); $("online-countdown").textContent = ""; }
       }, 1000);
       break;
-    case "letter":
+    case "LETTRE":
       $("online-countdown").textContent = "";
       $("online-round").classList.remove("hidden");
       $("online-letter").textContent = msg.letter;
       $("online-theme").textContent = "";
       hideOnlineAnswer();
+      replay($("online-letter"));
       break;
-    case "theme":
+    case "THEME":
       $("online-theme").textContent = "THÈME : " + msg.theme;
       startOnlineTicker(msg.endsAt);
       $("online-stop").classList.remove("hidden");
       $("online-feedback").innerHTML = "";
       break;
-    case "roundWon":
+    case "MANCHE_GAGNEE":
       stopOnlineTicker();
       hideOnlineAnswer();
       $("online-feedback").innerHTML = '<div class="msg-ok">&#127881; ' + escapeHtml(msg.winner) + ' REMPORTE LA MANCHE !</div>';
       renderPlayers(msg.players);
       break;
-    case "roundTimeout":
+    case "TEMPS_ECOULE":
       stopOnlineTicker();
       hideOnlineAnswer();
       $("online-feedback").innerHTML = '<div class="msg-info">Temps écoulé, personne n\'a trouvé...</div>';
       break;
-    case "error":
-      alert(msg.msg);
+    case "LOG":
+      $("online-log").textContent = msg.text;
+      break;
+    case "ERREUR":
+      $("gate-error").textContent = msg.text;
+      $("gate-error").classList.remove("hidden");
+      setTimeout(() => $("gate-error").classList.add("hidden"), 3000);
+      $("rooms-list").innerHTML = '<div class="conn-error">' + escapeHtml(msg.text) + '</div>';
       break;
   }
 }
 
 function renderPlayers(players) {
-  const el = $("players-list");
+  const el = $("online-players");
   el.innerHTML = "";
   players.forEach(p => {
     const d = document.createElement("div");
-    d.innerHTML = escapeHtml(p.pseudo) + ' : <span class="sc">' + p.score + '</span>';
+    d.innerHTML = escapeHtml(p.name) + (p.host ? " &#128081;" : "") + ' : <span class="sc">' + p.score + '</span>';
     el.appendChild(d);
   });
 }
@@ -316,7 +364,7 @@ function startOnlineTicker(endsAt) {
 }
 function stopOnlineTicker() { if (onlineTick) { clearInterval(onlineTick); onlineTick = null; } }
 function hideOnlineAnswer() { $("online-timer").classList.add("hidden"); $("online-stop").classList.add("hidden"); }
-$("online-stop").onclick = () => wsSend({type:"buzz"});
+$("online-stop").onclick = () => wsSend({type:"BUZZ"});
 
 function escapeHtml(s) { return s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 </script>
