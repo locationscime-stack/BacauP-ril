@@ -1,6 +1,6 @@
-# BacauP-ril 🎓
+# BacauPeril 🎓
 
-Jeu web basé sur le principe du jeu du baccalauréat (petit bac), jouable directement depuis un navigateur via une simple URL. Aucune installation, aucun compte : on ouvre la page, on joue.
+Jeu web basé sur le principe du jeu du baccalauréat (petit bac), jouable directement depuis un navigateur via une simple URL. Aucune installation, aucun compte : on ouvre la page, on entre le code invité, on joue.
 
 ## Principe du jeu
 
@@ -24,6 +24,14 @@ Un tour se déroule ainsi :
 - La lettre est affichée en très grande taille pour être lisible par tous.
 - Le bouton rouge clignote pour indiquer qu'une réponse est attendue ; le chronomètre défile en parallèle.
 - Tout se joue sur une seule page : pas de navigation, pas de rechargement.
+- Accès protégé par **code invité**.
+
+## Déploiement (Render)
+
+Le fichier `render.yaml` configure automatiquement un site statique nommé **BacauPeril** :
+
+1. Sur render.com : **New** → **Blueprint**, connectez ce repository.
+2. Render crée le service `bacau-peril` et fournit l'URL du jeu.
 
 ## Objectif
 
