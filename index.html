@@ -4,97 +4,107 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BacauPeril</title>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
 <style>
-  * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI',system-ui,sans-serif; }
-  body { background:#faf9f6; color:#2b2b2b; min-height:100vh; display:flex; align-items:center; justify-content:center; text-align:center; padding:1rem; }
+  :root { --neon:#00f0ff; --pink:#ff2d95; --yellow:#ffd400; --green:#39ff14; --bg:#0b0e1a; }
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Chakra Petch',system-ui,sans-serif; }
+  body { background:radial-gradient(circle at 50% 0%, #1a1040 0%, var(--bg) 60%); color:#fff; min-height:100vh; display:flex; align-items:center; justify-content:center; text-align:center; padding:1rem; overflow-x:hidden; }
   .hidden { display:none !important; }
-  .page { width:100%; max-width:640px; }
-  h1 { font-size:2.2rem; }
-  .sub { color:#777; margin-top:.4rem; }
-  input { font-size:1.3rem; padding:.6rem 1rem; border:2px solid #ccc; border-radius:10px; text-align:center; margin-top:1rem; }
-  .btn { font-size:1.1rem; padding:.7rem 1.6rem; border:none; border-radius:10px; background:#2b2b2b; color:#fff; cursor:pointer; margin:.5rem; }
-  .btn:hover { background:#444; }
-  .home-btn { position:fixed; top:1rem; left:1rem; font-size:.95rem; padding:.45rem 1rem; background:#eee; color:#555; border:none; border-radius:20px; cursor:pointer; }
-  .gate-error { color:#c0392b; margin-top:.8rem; }
-  .mode-btn { display:inline-block; width:230px; margin:1rem; padding:1.4rem 1rem; font-size:1.3rem; border:2px solid #ddd; border-radius:14px; background:#fff; cursor:pointer; }
-  .mode-btn .ico { font-size:2rem; display:block; margin-bottom:.4rem; }
-  #countdown { font-size:7rem; font-weight:800; }
-  #letter { font-size:9rem; font-weight:900; line-height:1; }
-  @media (min-width:700px) { #letter { font-size:12rem; } }
-  #theme { font-size:1.8rem; margin-top:1rem; color:#555; font-style:italic; }
-  #timer { font-size:2.2rem; font-weight:700; margin-top:1rem; font-variant-numeric:tabular-nums; }
-  #stop-btn { width:150px; height:150px; border-radius:50%; background:#e74c3c; color:#fff; font-size:1.2rem; font-weight:800; border:none; cursor:pointer; margin-top:1.6rem; animation:blink .8s infinite; }
-  @keyframes blink { 0%,100%{opacity:1; box-shadow:0 0 0 0 rgba(231,76,60,.7);} 50%{opacity:.7; box-shadow:0 0 40px 12px rgba(231,76,60,.5);} }
-  .msg-ok { color:#27ae60; font-size:1.4rem; font-weight:700; margin-top:1rem; }
-  .msg-info { color:#888; font-size:1.2rem; margin-top:1rem; }
-  #score { position:fixed; top:1rem; right:1.2rem; font-size:1.05rem; color:#888; }
-  .room-item { display:block; width:100%; padding:.9rem 1rem; margin:.5rem 0; font-size:1.05rem; border:2px solid #ddd; border-radius:10px; background:#fff; cursor:pointer; }
-  .room-item:hover { border-color:#e74c3c; }
-  #players-list { margin-top:.8rem; }
-  #players-list div { font-size:1.1rem; padding:.3rem; }
-  .score-big { font-weight:800; }
+  .page { width:100%; max-width:700px; animation:fadein .3s; }
+  @keyframes fadein { from{opacity:0; transform:scale(.97);} to{opacity:1; transform:scale(1);} }
+  h1 { font-family:'Bungee',cursive; font-size:clamp(2.4rem,8vw,4rem); background:linear-gradient(90deg,var(--neon),var(--pink),var(--yellow)); -webkit-background-clip:text; background-clip:text; color:transparent; text-shadow:0 0 30px rgba(255,45,149,.35); letter-spacing:2px; }
+  .sub { color:#9aa3c7; font-size:clamp(1.05rem,3.5vw,1.4rem); margin-top:.5rem; }
+  input { font-size:1.6rem; padding:.8rem 1.2rem; border:3px solid var(--neon); border-radius:14px; text-align:center; margin-top:1.2rem; background:#141830; color:#fff; width:min(320px,90vw); box-shadow:0 0 18px rgba(0,240,255,.35); }
+  input:focus { outline:none; box-shadow:0 0 28px rgba(0,240,255,.6); }
+  .btn { font-family:'Bungee',cursive; font-size:clamp(1.1rem,4vw,1.5rem); padding:.9rem 2.2rem; border:none; border-radius:14px; background:linear-gradient(90deg,#00c3ff,#ff2d95); color:#fff; cursor:pointer; margin:1rem .5rem 0; letter-spacing:1px; box-shadow:0 0 22px rgba(255,45,149,.5); transition:transform .12s, box-shadow .12s; }
+  .btn:hover { transform:scale(1.06); box-shadow:0 0 34px rgba(255,45,149,.85); }
+  .home-btn { position:fixed; top:1rem; left:1rem; z-index:10; font-family:'Chakra Petch'; font-weight:700; font-size:1.05rem; padding:.5rem 1.1rem; background:#141830; color:var(--neon); border:2px solid var(--neon); border-radius:22px; cursor:pointer; }
+  .gate-error { color:#ff5b5b; margin-top:1rem; font-size:1.2rem; font-weight:700; }
+  .mode-btn { display:inline-block; width:min(260px,42vw); margin:1.2rem .6rem; padding:1.8rem 1rem; font-family:'Bungee',cursive; font-size:clamp(1.2rem,4.5vw,1.6rem); border:3px solid #2a2f55; border-radius:18px; background:linear-gradient(160deg,#141830,#1c1240); color:#fff; cursor:pointer; letter-spacing:1px; transition:all .15s; }
+  .mode-btn .ico { font-size:3rem; display:block; margin-bottom:.6rem; }
+  .mode-btn small { font-family:'Chakra Petch'; font-size:.95rem; color:#9aa3c7; letter-spacing:0; }
+  .mode-btn:hover { border-color:var(--pink); box-shadow:0 0 30px rgba(255,45,149,.6); transform:translateY(-4px); }
+  #countdown, #local-countdown, #online-countdown { font-family:'Bungee',cursive; font-size:clamp(6rem,22vw,10rem); color:var(--yellow); text-shadow:0 0 40px rgba(255,212,0,.8); animation:pop .3s; }
+  @keyframes pop { from{transform:scale(2.2); opacity:0;} to{transform:scale(1); opacity:1;} }
+  .big-letter { font-family:'Bungee',cursive; font-size:clamp(9rem,38vw,16rem); line-height:1; background:linear-gradient(180deg,var(--neon),var(--pink)); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 0 25px rgba(0,240,255,.6)); animation:pop .25s; }
+  .theme-text { font-size:clamp(1.5rem,6vw,2.4rem); margin-top:.8rem; color:var(--yellow); font-weight:700; text-transform:uppercase; letter-spacing:2px; text-shadow:0 0 18px rgba(255,212,0,.5); }
+  .timer-text { font-size:clamp(2rem,8vw,3.4rem); font-weight:700; margin-top:.6rem; color:var(--green); font-variant-numeric:tabular-nums; text-shadow:0 0 20px rgba(57,255,20,.6); }
+  .stop-btn { width:min(220px,60vw); height:min(220px,60vw); border-radius:50%; background:radial-gradient(circle at 35% 30%, #ff6b6b, #c0392b 70%); color:#fff; font-family:'Bungee',cursive; font-size:clamp(1.6rem,7vw,2.4rem); border:6px solid #ff5b5b; cursor:pointer; margin-top:1.8rem; animation:blink .8s infinite; letter-spacing:2px; }
+  @keyframes blink { 0%,100%{opacity:1; box-shadow:0 0 0 0 rgba(255,45,95,.8), 0 0 40px rgba(255,45,95,.5);} 50%{opacity:.75; box-shadow:0 0 0 22px rgba(255,45,95,0), 0 0 70px rgba(255,45,95,.8);} }
+  .msg-ok { color:var(--green); font-size:clamp(1.2rem,5vw,1.8rem); font-weight:700; margin-top:1.2rem; text-shadow:0 0 14px rgba(57,255,20,.6); }
+  .msg-info { color:#9aa3c7; font-size:clamp(1.1rem,4.5vw,1.5rem); margin-top:1rem; }
+  #score { position:fixed; top:1rem; right:1.2rem; z-index:10; font-size:1.15rem; color:var(--yellow); font-weight:700; text-shadow:0 0 10px rgba(255,212,0,.5); }
+  .room-item { display:flex; justify-content:space-between; align-items:center; width:100%; padding:1.1rem 1.4rem; margin:.6rem 0; font-size:clamp(1.1rem,4vw,1.4rem); font-weight:700; border:3px solid #2a2f55; border-radius:14px; background:linear-gradient(160deg,#141830,#1c1240); color:#fff; cursor:pointer; transition:all .15s; }
+  .room-item:hover { border-color:var(--neon); box-shadow:0 0 22px rgba(0,240,255,.45); transform:translateX(6px); }
+  .room-item .join-tag { font-family:'Bungee'; color:var(--pink); font-size:1em; }
+  .big-create { font-family:'Bungee',cursive; font-size:clamp(1.3rem,5vw,1.8rem); padding:1.3rem 2.6rem; border:none; border-radius:16px; background:linear-gradient(90deg,var(--green),var(--yellow)); color:#0b0e1a; cursor:pointer; margin-top:1.4rem; letter-spacing:1px; box-shadow:0 0 26px rgba(57,255,20,.5); transition:transform .12s; }
+  .big-create:hover { transform:scale(1.07); box-shadow:0 0 40px rgba(57,255,20,.8); }
+  .players-list { margin-top:1rem; }
+  .players-list div { font-size:clamp(1.1rem,4vw,1.4rem); padding:.35rem; color:#dfe4ff; }
+  .players-list .sc { font-family:'Bungee'; color:var(--green); }
+  .room-title { font-family:'Bungee'; font-size:clamp(1.2rem,4.5vw,1.7rem); color:var(--neon); text-shadow:0 0 14px rgba(0,240,255,.5); }
+  .conn-error { color:#ff5b5b; font-weight:700; margin-top:1rem; font-size:1.1rem; }
 </style>
 </head>
 <body>
 <div id="score" class="hidden"></div>
-<button id="home-btn" class="home-btn hidden">&larr; Accueil</button>
+<button id="home-btn" class="home-btn hidden">&larr; ACCUEIL</button>
 
 <div id="page-gate" class="page">
-  <h1>BacauPeril</h1>
+  <h1>BACAUPERIL</h1>
   <p class="sub">Entrez le code invité</p>
   <input id="code-input" placeholder="B-XXXX" maxlength="8" autocomplete="off">
-  <br><button id="code-btn" class="btn">Entrer</button>
+  <br><button id="code-btn" class="btn">ENTRER</button>
   <div id="gate-error" class="gate-error hidden">Code invalide.</div>
 </div>
 
 <div id="page-mode" class="page hidden">
-  <h1>BacauPeril</h1>
-  <p class="sub">Choisissez le type de jeu</p>
-  <div style="margin-top:1.5rem">
-    <button id="btn-local" class="mode-btn"><span class="ico">&#128241;</span>Local<br><small style="color:#888;font-size:.85rem">1 téléphone</small></button>
-    <button id="btn-online" class="mode-btn"><span class="ico">&#127760;</span>En Ligne<br><small style="color:#888;font-size:.85rem">2 joueurs ou plus</small></button>
+  <h1>BACAUPERIL</h1>
+  <p class="sub">Choisis ton mode de jeu</p>
+  <div style="margin-top:1.2rem">
+    <button id="btn-local" class="mode-btn"><span class="ico">&#127918;</span>LOCAL<small>1 téléphone</small></button>
+    <button id="btn-online" class="mode-btn"><span class="ico">&#127760;</span>EN LIGNE<small>2 joueurs ou plus</small></button>
   </div>
 </div>
 
 <div id="page-local" class="page hidden">
-  <div id="local-inner">
-    <div id="local-countdown"></div>
-    <div id="local-round" class="hidden">
-      <div id="local-letter"></div>
-      <div id="local-theme"></div>
-      <div id="local-timer" class="hidden"></div>
-      <br><button id="local-stop" class="hidden">STOP</button>
-      <div id="local-feedback"></div>
-    </div>
+  <div id="local-countdown"></div>
+  <div id="local-round" class="hidden">
+    <div id="local-letter" class="big-letter"></div>
+    <div id="local-theme" class="theme-text"></div>
+    <div id="local-timer" class="timer-text hidden"></div>
+    <button id="local-stop" class="stop-btn hidden">STOP</button>
+    <div id="local-feedback"></div>
   </div>
 </div>
 
 <div id="page-pseudo" class="page hidden">
-  <h1>En Ligne</h1>
-  <p class="sub">Choisissez un pseudo</p>
-  <input id="pseudo-input" placeholder="Votre pseudo" maxlength="20" autocomplete="off">
-  <br><button id="pseudo-btn" class="btn">Continuer</button>
+  <h1>EN LIGNE</h1>
+  <p class="sub">Choisis ton pseudo</p>
+  <input id="pseudo-input" placeholder="Ton pseudo" maxlength="20" autocomplete="off">
+  <br><button id="pseudo-btn" class="btn">CONTINUER</button>
   <div id="pseudo-error" class="gate-error hidden">Pseudo requis.</div>
 </div>
 
 <div id="page-rooms" class="page hidden">
-  <h1>Salons ouverts</h1>
-  <p class="sub">Rejoignez un salon ou créez le vôtre</p>
-  <div id="rooms-list" style="margin-top:1.2rem"></div>
-  <button id="create-room-btn" class="btn" style="margin-top:1.2rem">+ Créer un salon</button>
+  <h1>SALONS</h1>
+  <p class="sub">Crée un salon ou rejoins-en un</p>
+  <button id="create-room-btn" class="big-create">&#10133; CRÉER UN SALON</button>
+  <p class="sub" style="margin-top:1.6rem">Salons ouverts :</p>
+  <div id="rooms-list" style="margin-top:.6rem"></div>
 </div>
 
 <div id="page-online-game" class="page hidden">
-  <h1 id="room-title" style="font-size:1.4rem"></h1>
+  <div id="room-title" class="room-title"></div>
   <div id="online-countdown"></div>
   <div id="online-round" class="hidden">
-    <div id="online-letter"></div>
-    <div id="online-theme"></div>
-    <div id="online-timer" class="hidden"></div>
-    <br><button id="online-stop" class="hidden">STOP</button>
+    <div id="online-letter" class="big-letter"></div>
+    <div id="online-theme" class="theme-text"></div>
+    <div id="online-timer" class="timer-text hidden"></div>
+    <button id="online-stop" class="stop-btn hidden">STOP</button>
     <div id="online-feedback"></div>
   </div>
-  <div id="players-list"></div>
+  <div id="players-list" class="players-list"></div>
 </div>
 
 <script>
@@ -109,28 +119,26 @@ function showPage(id) {
   PAGES.forEach(p => $(p).classList.toggle("hidden", p !== id));
   $("home-btn").classList.toggle("hidden", id === "page-gate" || id === "page-mode");
   $("score").classList.add("hidden");
+  if (id === "page-rooms") startRoomWatch(); else stopRoomWatch();
 }
 $("home-btn").onclick = () => {
   stopLocalRound();
-  if (ws && ws.roomId) { wsSend({type:"leaveRoom"}); }
+  if (ws) wsSend({type:"leaveRoom"});
   $("room-title").textContent = "";
+  $("players-list").innerHTML = "";
   showPage("page-mode");
 };
 
 /* ---- Code invité ---- */
 function checkCode() {
-  if ($("code-input").value.trim().toUpperCase() === INVITE_CODE) {
-    showPage("page-mode");
-  } else {
-    $("gate-error").classList.remove("hidden");
-    $("code-input").value = "";
-  }
+  if ($("code-input").value.trim().toUpperCase() === INVITE_CODE) showPage("page-mode");
+  else { $("gate-error").classList.remove("hidden"); $("code-input").value = ""; }
 }
 $("code-btn").onclick = checkCode;
 $("code-input").addEventListener("keydown", e => { if (e.key === "Enter") checkCode(); });
 
-/* ---- MODE LOCAL (1 téléphone) ---- */
-let localScore = 0, localLetter = "", localTimer = null, localTick = null, localStopShown = false;
+/* ---- MODE LOCAL ---- */
+let localScore = 0, localTimer = null, localTick = null, localStopShown = false;
 $("btn-local").onclick = () => { localScore = 0; showPage("page-local"); startLocalRound(); };
 
 function startLocalRound() {
@@ -146,21 +154,18 @@ function startLocalRound() {
     else { clearInterval(localTimer); $("local-countdown").textContent = ""; showLocalLetter(); }
   }, 1000);
 }
-function stopLocalRound() {
-  clearInterval(localTimer); clearInterval(localTick);
-  localTimer = null; localTick = null;
-}
+function stopLocalRound() { clearInterval(localTimer); clearInterval(localTick); localTimer = null; localTick = null; }
 function showLocalLetter() {
-  localLetter = rand(LETTERS);
+  const letter = rand(LETTERS);
   $("local-round").classList.remove("hidden");
-  $("local-letter").textContent = localLetter;
+  $("local-letter").textContent = letter;
   $("local-theme").textContent = "";
   hideLocalAnswer();
-  localTimer = setTimeout(showLocalTheme, 3000);
+  $("local-letter").style.animation = "none"; void $("local-letter").offsetWidth; $("local-letter").style.animation = "";
+  localTimer = setTimeout(() => showLocalTheme(letter), 3000);
 }
-function showLocalTheme() {
-  const theme = rand(THEMES);
-  $("local-theme").textContent = "Thème : " + theme;
+function showLocalTheme(letter) {
+  $("local-theme").textContent = "THÈME : " + rand(THEMES);
   let t = 60;
   $("local-timer").classList.remove("hidden");
   $("local-timer").textContent = t + " s";
@@ -169,54 +174,55 @@ function showLocalTheme() {
   localTick = setInterval(() => {
     t--;
     $("local-timer").textContent = t + " s";
-    if (t <= 0) { clearInterval(localTick); $("local-timer").textContent = "Temps écoulé !"; localStopShown = false; $("local-stop").classList.add("hidden"); }
+    if (t <= 0) { clearInterval(localTick); $("local-timer").textContent = "TEMPS ÉCOULÉ !"; localStopShown = false; $("local-stop").classList.add("hidden"); }
   }, 1000);
 }
-function hideLocalAnswer() {
-  $("local-timer").classList.add("hidden");
-  $("local-stop").classList.add("hidden");
-  localStopShown = false;
-}
+function hideLocalAnswer() { $("local-timer").classList.add("hidden"); $("local-stop").classList.add("hidden"); localStopShown = false; }
 $("local-stop").onclick = () => {
   if (!localStopShown) return;
   stopLocalRound();
   hideLocalAnswer();
   localScore++;
   $("score").textContent = "Tours gagnés : " + localScore;
-  $("local-feedback").innerHTML = '<div class="msg-ok">Chrono arrêté à ' + $("local-timer").textContent + ' ! Tour suivant...</div>';
+  $("local-feedback").innerHTML = '<div class="msg-ok">CHRONO ARRÊTÉ À ' + $("local-timer").textContent.replace(" s","") + ' s ! Tour suivant...</div>';
   setTimeout(startLocalRound, 1800);
 };
 
 /* ---- MODE EN LIGNE ---- */
-let ws = null, myPseudo = "";
+let ws = null, myPseudo = "", roomWatch = null;
 
-$("btn-online").onclick = () => {
-  showPage("page-pseudo");
-  $("pseudo-input").focus();
-};
+$("btn-online").onclick = () => { showPage("page-pseudo"); $("pseudo-input").focus(); };
 $("pseudo-btn").onclick = submitPseudo;
 $("pseudo-input").addEventListener("keydown", e => { if (e.key === "Enter") submitPseudo(); });
 function submitPseudo() {
   const p = $("pseudo-input").value.trim();
   if (!p) { $("pseudo-error").classList.remove("hidden"); return; }
   myPseudo = p;
+  $("pseudo-error").classList.add("hidden");
   connectWs();
 }
 function connectWs() {
   if (ws && ws.readyState === 1) { afterConnect(); return; }
+  if (ws) ws.onclose = null;
   const proto = location.protocol === "https:" ? "wss" : "ws";
-  ws = new WebSocket(proto + "://" + location.host);
+  try { ws = new WebSocket(proto + "://" + location.host); } catch (e) { ws = null; }
+  if (!ws) return;
   ws.onopen = () => { wsSend({type:"setPseudo", pseudo: myPseudo}); afterConnect(); };
-  ws.onmessage = e => handleServer(JSON.parse(e.data));
-  ws.onclose = () => { ws = null; };
+  ws.onmessage = e => { try { handleServer(JSON.parse(e.data)); } catch(err){} };
+  ws.onerror = () => { $("rooms-list").innerHTML = '<div class="conn-error">Connexion impossible. Le mode en ligne doit être joué via l\'URL Render (bacau-peril.onrender.com), pas en local.</div>'; };
 }
 function wsSend(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
-function afterConnect() {
-  wsSend({type:"watchRooms"});
-  showPage("page-rooms");
-}
+function afterConnect() { showPage("page-rooms"); }
 
-$("create-room-btn").onclick = () => wsSend({type:"createRoom"});
+function startRoomWatch() {
+  stopRoomWatch();
+  const ask = () => wsSend({type:"listRooms"});
+  ask();
+  roomWatch = setInterval(ask, 2000);
+}
+function stopRoomWatch() { if (roomWatch) { clearInterval(roomWatch); roomWatch = null; } }
+
+$("create-room-btn").onclick = () => { if (ws && ws.readyState === 1) wsSend({type:"createRoom"}); };
 
 function handleServer(msg) {
   switch (msg.type) {
@@ -224,13 +230,11 @@ function handleServer(msg) {
       const list = $("rooms-list");
       list.innerHTML = "";
       const open = msg.rooms.filter(r => !r.started);
-      if (open.length === 0) {
-        list.innerHTML = '<p class="msg-info">Aucun salon ouvert. Créez-en un !</p>';
-      }
+      if (open.length === 0) list.innerHTML = '<div class="msg-info">Aucun salon ouvert... crée le premier !</div>';
       open.forEach(r => {
         const b = document.createElement("button");
         b.className = "room-item";
-        b.textContent = "Salon " + r.id + " — " + r.count + " joueur(s)";
+        b.innerHTML = "<span>&#127918; " + escapeHtml(r.id) + " &nbsp;·&nbsp; " + r.count + " joueur(s)</span><span class=\"join-tag\">REJOINDRE &rarr;</span>";
         b.onclick = () => wsSend({type:"joinRoom", roomId: r.id});
         list.appendChild(b);
       });
@@ -240,18 +244,22 @@ function handleServer(msg) {
       showPage("page-online-game");
       $("online-countdown").textContent = "";
       $("online-round").classList.add("hidden");
-      $("room-title").textContent = msg.roomId + (msg.players.length < 2 ? " — en attente de joueurs (" + msg.players.length + "/2)..." : " — c'est parti !");
+      $("online-feedback").innerHTML = "";
+      const nb = msg.players.length;
+      $("room-title").textContent = msg.roomId.toUpperCase() + (nb < 2 ? " — EN ATTENTE (" + nb + "/2)..." : " — C'EST PARTI !");
       renderPlayers(msg.players);
       break;
     case "countdown":
       showPage("page-online-game");
       $("online-round").classList.add("hidden");
-      $("room-title").textContent = "Tour " + msg.round;
+      $("online-feedback").innerHTML = "";
+      $("room-title").textContent = "MANCHE " + msg.round;
       $("online-countdown").textContent = msg.n;
+      $("online-countdown").style.animation = "none"; void $("online-countdown").offsetWidth; $("online-countdown").style.animation = "";
+      let n = msg.n;
       const c = setInterval(() => {
-        if (!msg) return;
-        msg.n--;
-        if (msg.n > 0) $("online-countdown").textContent = msg.n;
+        n--;
+        if (n > 0) { $("online-countdown").textContent = n; $("online-countdown").style.animation = "none"; void $("online-countdown").offsetWidth; $("online-countdown").style.animation = ""; }
         else { clearInterval(c); $("online-countdown").textContent = ""; }
       }, 1000);
       break;
@@ -263,7 +271,7 @@ function handleServer(msg) {
       hideOnlineAnswer();
       break;
     case "theme":
-      $("online-theme").textContent = "Thème : " + msg.theme;
+      $("online-theme").textContent = "THÈME : " + msg.theme;
       startOnlineTicker(msg.endsAt);
       $("online-stop").classList.remove("hidden");
       $("online-feedback").innerHTML = "";
@@ -271,7 +279,7 @@ function handleServer(msg) {
     case "roundWon":
       stopOnlineTicker();
       hideOnlineAnswer();
-      $("online-feedback").innerHTML = '<div class="msg-ok">' + msg.winner + ' a trouvé !</div>';
+      $("online-feedback").innerHTML = '<div class="msg-ok">&#127881; ' + escapeHtml(msg.winner) + ' REMPORTE LA MANCHE !</div>';
       renderPlayers(msg.players);
       break;
     case "roundTimeout":
@@ -290,10 +298,11 @@ function renderPlayers(players) {
   el.innerHTML = "";
   players.forEach(p => {
     const d = document.createElement("div");
-    d.innerHTML = escapeHtml(p.pseudo) + ' : <span class="score-big">' + p.score + '</span>';
+    d.innerHTML = escapeHtml(p.pseudo) + ' : <span class="sc">' + p.score + '</span>';
     el.appendChild(d);
   });
 }
+let onlineTick = null;
 function startOnlineTicker(endsAt) {
   stopOnlineTicker();
   const tick = () => {
@@ -305,12 +314,8 @@ function startOnlineTicker(endsAt) {
   $("online-timer").classList.remove("hidden");
   onlineTick = setInterval(tick, 250);
 }
-let onlineTick = null;
-function stopOnlineTicker() { clearInterval(onlineTick); onlineTick = null; }
-function hideOnlineAnswer() {
-  $("online-timer").classList.add("hidden");
-  $("online-stop").classList.add("hidden");
-}
+function stopOnlineTicker() { if (onlineTick) { clearInterval(onlineTick); onlineTick = null; } }
+function hideOnlineAnswer() { $("online-timer").classList.add("hidden"); $("online-stop").classList.add("hidden"); }
 $("online-stop").onclick = () => wsSend({type:"buzz"});
 
 function escapeHtml(s) { return s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
