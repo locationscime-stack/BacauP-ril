@@ -81,6 +81,7 @@
     <button id="btn-local" class="mode-btn"><span class="ico">&#127918;</span>LOCAL<small>1 téléphone</small></button>
     <button id="btn-online" class="mode-btn"><span class="ico">&#127760;</span>EN LIGNE<small>2 joueurs ou plus</small></button>
   </div>
+  <p id="online-count" class="msg-info" style="margin-top:.8rem"></p>
 </div>
 
 <div id="page-local" class="page hidden">
@@ -477,6 +478,16 @@ function handleServer(msg) {
 }
 
 /* ---- Notifications : un joueur rejoint le salon ---- */
+/* ---- Compteur de joueurs connectes sur l'accueil ---- */
+setInterval(() => {
+  fetch("/online.json").then(r => r.json()).then(d => {
+    const el = document.getElementById("online-count");
+    if (!el) return;
+    if (d.count > 0) el.textContent = "\u{1F7E2} " + d.count + " joueur" + (d.count > 1 ? "s" : "") + " connect\u00e9" + (d.count > 1 ? "s" : "") + " maintenant";
+    else el.textContent = "";
+  }).catch(() => {});
+}, 5000);
+
 function askNotifPermission() {
   if (!("Notification" in window)) return;
   if (Notification.permission === "default") { try { Notification.requestPermission(); } catch(e){} }
