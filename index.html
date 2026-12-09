@@ -20,9 +20,10 @@
   .btn:hover { transform:scale(1.06); box-shadow:0 0 34px rgba(255,45,149,.85); }
   .home-btn { position:fixed; top:1rem; left:1rem; z-index:10; font-weight:700; font-size:1.05rem; padding:.5rem 1.1rem; background:#141830; color:var(--neon); border:2px solid var(--neon); border-radius:22px; cursor:pointer; }
   .gate-error { color:#ff5b5b; margin-top:1rem; font-size:1.2rem; font-weight:700; }
-  .mode-btn { display:inline-block; width:min(260px,42vw); margin:1.2rem .6rem; padding:1.8rem 1rem; font-family:'Bungee',cursive; font-size:clamp(1.2rem,4.5vw,1.6rem); border:3px solid #2a2f55; border-radius:18px; background:linear-gradient(160deg,#141830,#1c1240); color:#fff; cursor:pointer; letter-spacing:1px; transition:all .15s; }
+  .mode-grid { display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-top:1.6rem; }
+  .mode-btn { padding:1.8rem .6rem; font-family:'Bungee',cursive; font-size:clamp(1.2rem,4vw,1.5rem); border:3px solid #2a2f55; border-radius:18px; background:linear-gradient(160deg,#141830,#1c1240); color:#fff; cursor:pointer; letter-spacing:1px; transition:all .15s; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:190px; }
   .mode-btn .ico { font-size:3rem; display:block; margin-bottom:.6rem; }
-  .mode-btn small { font-family:'Chakra Petch'; font-size:.95rem; color:#9aa3c7; letter-spacing:0; }
+  .mode-btn small { font-family:'Chakra Petch'; font-size:.95rem; color:#9aa3c7; letter-spacing:0; margin-top:.4rem; }
   .mode-btn:hover { border-color:var(--pink); box-shadow:0 0 30px rgba(255,45,149,.6); transform:translateY(-4px); }
   .countdown { font-family:'Bungee',cursive; font-size:clamp(6rem,22vw,10rem); color:var(--yellow); text-shadow:0 0 40px rgba(255,212,0,.8); animation:pop .3s; }
   @keyframes pop { from{transform:scale(2.2); opacity:0;} to{transform:scale(1); opacity:1;} }
@@ -62,7 +63,7 @@
 <div id="page-mode" class="page hidden">
   <h1>BACAUPERIL</h1>
   <p class="sub">Choisis ton mode de jeu</p>
-  <div style="margin-top:1.2rem">
+  <div class="mode-grid">
     <button id="btn-local" class="mode-btn"><span class="ico">&#127918;</span>LOCAL<small>1 téléphone</small></button>
     <button id="btn-online" class="mode-btn"><span class="ico">&#127760;</span>EN LIGNE<small>2 joueurs ou plus</small></button>
   </div>
@@ -136,7 +137,7 @@ $("home-btn").onclick = () => {
   showPage("page-mode");
 };
 
-/* ---- Code invité : validation locale, le WebSocket n'est ouvert qu'en mode En Ligne ---- */
+/* ---- Code invité : validation locale ---- */
 function checkCode() {
   const code = $("code-input").value.trim();
   if (!code) return;
@@ -153,13 +154,16 @@ $("code-btn").onclick = checkCode;
 $("code-input").addEventListener("keydown", e => { if (e.key === "Enter") checkCode(); });
 
 /* ---- MODE LOCAL ---- */
-let localScore = 0, localTimer = null, localTick = null, localStopShown = false;
-$("btn-local").onclick = () => { localScore = 0; showPage("page-local"); startLocalRound(); };
+let localScore = 0, localRound = 0, localTimer = null, localTick = null, localStopShown = false;
+$("btn-local").onclick = () => { localScore = 0; localRound = 0; showPage("page-local"); startLocalRound(); };
+
+function updateScore() { $("score").textContent = "TOUR " + localRound + " · Gagnés : " + localScore; }
 
 function startLocalRound() {
   $("local-round").classList.add("hidden");
   $("local-feedback").innerHTML = "";
-  $("score").textContent = "Tours gagnés : " + localScore;
+  localRound++;
+  updateScore();
   $("score").classList.remove("hidden");
   let n = 3;
   $("local-countdown").textContent = n;
@@ -199,7 +203,7 @@ $("local-stop").onclick = () => {
   stopLocalRound();
   hideLocalAnswer();
   localScore++;
-  $("score").textContent = "Tours gagnés : " + localScore;
+  updateScore();
   $("local-feedback").innerHTML = '<div class="msg-ok">CHRONO ARRÊTÉ À ' + $("local-timer").textContent.replace(" s","") + ' s ! Tour suivant...</div>';
   setTimeout(startLocalRound, 1800);
 };
@@ -210,6 +214,7 @@ let ws = null, myPseudo = "", roomWatch = null, inRoom = false;
 function connectWs(onOpen) {
   if (ws && ws.readyState === 1) { onOpen(); return; }
   const proto = location.protocol === "https:" ? "wss" : "ws";
+  $("rooms-list").innerHTML = '<div class="msg-info">Connexion au serveur...</div>';
   try { ws = new WebSocket(proto + "://" + location.host); } catch (e) { connFail(); return; }
   ws.onopen = () => { wsSend({type:"ACCESS", code: INVITE_CODE}); onOpen(); };
   ws.onmessage = e => { try { handleServer(JSON.parse(e.data)); } catch(err){} };
@@ -217,8 +222,9 @@ function connectWs(onOpen) {
   ws.onclose = () => { ws = null; if (inRoom) { inRoom = false; alert("Connexion perdue."); showPage("page-mode"); } };
 }
 function connFail() {
-  $("rooms-list").innerHTML = '<div class="conn-error">Connexion au serveur impossible. Le mode En Ligne requiert la version déployée du jeu (service Node sur Render).</div>';
-  $("gate-error").classList.add("hidden");
+  if (!ws || ws.readyState !== 1) {
+    $("rooms-list").innerHTML = '<div class="conn-error">Connexion au serveur impossible.<br>Ouvre bien le jeu via son URL Render (bacau-peril.onrender.com) et vérifie que le service Render est déployé en Node (Build : npm install, Start : node server.js).</div>';
+  }
 }
 function wsSend(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
 
