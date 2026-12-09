@@ -283,6 +283,7 @@ $("local-stop").onclick = () => {
 
 /* ---- MODE EN LIGNE : protocole NuitNoire ---- */
 let ws = null, myPseudo = "", roomWatch = null, inRoom = false, currentLetter = "";
+let knownPlayers = new Set(), lobbySeen = false;
 
 function connectWs(onOpen) {
   if (ws && ws.readyState === 1) { onOpen(); return; }
@@ -308,6 +309,7 @@ function submitPseudo() {
   const p = $("pseudo-input").value.trim();
   if (!p) { $("pseudo-error").classList.remove("hidden"); return; }
   myPseudo = p;
+  askNotifPermission();
   $("pseudo-error").classList.add("hidden");
   connectWs(() => showPage("page-rooms"));
 }
@@ -350,6 +352,7 @@ function handleServer(msg) {
     }
     case "BIENVENUE":
       inRoom = true;
+      knownPlayers = new Set(); lobbySeen = false;
       stopRoomWatch();
       showPage("page-online-game");
       $("room-code").textContent = msg.code;
@@ -369,6 +372,13 @@ function handleServer(msg) {
       const nb = msg.players.length;
       $("room-title").textContent = nb < 2 ? "EN ATTENTE DE JOUEURS (" + nb + "/2)" : "C'EST PARTI !";
       $("online-log").textContent = nb < 2 ? "Partage le code " + msg.code + " à tes amis !" : "";
+      msg.players.forEach(p => {
+        if (!knownPlayers.has(p.name)) {
+          knownPlayers.add(p.name);
+          if (lobbySeen) playerJoinedNotify(p.name, msg.code);
+        }
+      });
+      lobbySeen = true;
       renderPlayers(msg.players);
       break;
     case "DECOMPTE":
@@ -464,6 +474,27 @@ function handleServer(msg) {
       $("online-feedback").innerHTML = '<div class="conn-error">' + escapeHtml(msg.text) + '</div>';
       break;
   }
+}
+
+/* ---- Notifications : un joueur rejoint le salon ---- */
+function askNotifPermission() {
+  if (!("Notification" in window)) return;
+  if (Notification.permission === "default") { try { Notification.requestPermission(); } catch(e){} }
+}
+function playerJoinedNotify(name, code) {
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  try {
+    const t = new Notification("BacauPeril", { body: "\u{1F514} " + name + " a rejoint le salon " + code + " !", icon: "/logo.png", tag: "bp-join" });
+    t.onclick = () => { window.focus(); t.close(); };
+  } catch(e){}
+  if (document.hidden) flashTitle();
+}
+let flashTimer = null;
+function flashTitle() {
+  if (flashTimer) return;
+  const orig = document.title; let on = false;
+  flashTimer = setInterval(() => { on = !on; document.title = on ? "\u{1F514} Un joueur est en ligne !" : orig; }, 900);
+  setTimeout(() => { clearInterval(flashTimer); flashTimer = null; document.title = orig; }, 12000);
 }
 
 function renderPlayers(players) {
