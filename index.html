@@ -490,6 +490,13 @@ function handleServer(msg) {
       break;
     case "ERREUR":
       $("online-feedback").innerHTML = '<div class="conn-error">' + escapeHtml(msg.text) + '</div>';
+      if (inRoom && lastCode && msg.text.indexOf("Salon introuvable") === 0 && reconnectTries < 6) {
+        reconnectTries++;
+        setTimeout(() => {
+          if (!inRoom || !lastCode) return;
+          connectWs(() => { wsSend({type:"JOIN", code: lastCode, name: myPseudo}); });
+        }, 2000);
+      }
       break;
   }
 }
