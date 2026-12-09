@@ -4,12 +4,20 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BacauPeril</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/logo.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#0b0e1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
 <style>
   :root { --neon:#00f0ff; --pink:#ff2d95; --yellow:#ffd400; --green:#39ff14; --bg:#0b0e1a; }
   * { margin:0; padding:0; box-sizing:border-box; font-family:'Chakra Petch',system-ui,sans-serif; }
   body { background:radial-gradient(circle at 50% 0%, #1a1040 0%, var(--bg) 60%); color:#fff; min-height:100vh; display:flex; align-items:center; justify-content:center; text-align:center; padding:1rem; overflow-x:hidden; }
   .hidden { display:none !important; }
+  .logo-bg { position:fixed; inset:0; background:url('/logo.png') center/60vmin no-repeat; opacity:.08; z-index:-1; pointer-events:none; }
+  .logo-home { width:min(240px,70vw); margin-bottom:.4rem; filter:drop-shadow(0 0 18px rgba(0,240,255,.45)); }
   .page { width:100%; max-width:700px; animation:fadein .3s; }
   @keyframes fadein { from{opacity:0; transform:scale(.97);} to{opacity:1; transform:scale(1);} }
   h1 { font-family:'Bungee',cursive; font-size:clamp(2.4rem,8vw,4rem); background:linear-gradient(90deg,var(--neon),var(--pink),var(--yellow)); -webkit-background-clip:text; background-clip:text; color:transparent; text-shadow:0 0 30px rgba(255,45,149,.35); letter-spacing:2px; }
@@ -50,10 +58,12 @@
 </style>
 </head>
 <body>
+<div class="logo-bg"></div>
 <div id="score" class="hidden"></div>
 <button id="home-btn" class="home-btn hidden">&larr; ACCUEIL</button>
 
 <div id="page-gate" class="page">
+  <img src="/logo.png" class="logo-home" alt="BAC">
   <h1>BACAUPERIL</h1>
   <p class="sub">Entrez le code invité</p>
   <input id="code-input" placeholder="B-XXXX" maxlength="8" autocomplete="off">
@@ -62,6 +72,7 @@
 </div>
 
 <div id="page-mode" class="page hidden">
+  <img src="/logo.png" class="logo-home" alt="BAC">
   <h1>BACAUPERIL</h1>
   <p class="sub">Choisis ton mode de jeu</p>
   <div class="mode-grid">
