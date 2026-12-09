@@ -190,13 +190,20 @@ wss.on('connection', (ws) => {
         if (ACCESS_CODE && !ws.__access) { ws.send(JSON.stringify({ type: 'ERREUR', text: 'Code invité requis.' })); return; }
         const r = rooms.get(String(m.code || '').toUpperCase());
         const nm = (m.name || 'Joueur').slice(0, 20);
-        const prev = r ? [...r.players.values()].find(p => p.name === nm && p.ws.readyState !== 1) : null;
+        const prev = r ? [...r.players.values()].find(p => p.name === nm) : null;
         if (!r || (r.phase !== 'LOBBY' && !prev)) { ws.send(JSON.stringify({ type: 'ERREUR', text: 'Salon introuvable ou partie en cours.' })); return; }
         if (prev) {
+          try { if (prev.ws && prev.ws !== ws && prev.ws.terminate) prev.ws.terminate(); } catch(e) {}
           prev.ws = ws; player = prev; room = r; ws.__player = prev; ws.__room = r;
           ws.send(JSON.stringify({ type: 'BIENVENUE', code: r.code, you: prev.name, host: prev.host }));
-          broadcast(r, { type: 'LOBBY', players: publicPlayers(r), code: r.code });
-          tryStart(r);
+          if (r.phase === 'JEU' && r.endsAt > Date.now()) {
+            ws.send(JSON.stringify({ type: 'THEME', theme: r.theme, letter: r.letter, endsAt: r.endsAt, round: r.round, players: publicPlayers(r) }));
+          } else if (r.phase === 'VALIDATION' && r.pending) {
+            ws.send(JSON.stringify({ type: 'VALIDATION', word: r.pending.word, winner: r.pending.player.name, letter: r.letter, theme: r.theme, round: r.round, endsAt: r.pending.endsAt }));
+          } else {
+            broadcast(r, { type: 'LOBBY', players: publicPlayers(r), code: r.code });
+            tryStart(r);
+          }
           break;
         }
         const existing = [...r.players.values()].find(p => p.name === nm && p.ws.readyState === 1);
