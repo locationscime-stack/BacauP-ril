@@ -71,6 +71,7 @@ function startRound(room) {
       room.theme = rand(THEMES);
       room.endsAt = Date.now() + ROUND_TIME * 1000;
       broadcast(room, { type: 'THEME', theme: room.theme, letter: room.letter, endsAt: room.endsAt, round: room.round, players: publicPlayers(room) });
+      startBomb(room);
       room.timer = setTimeout(() => {
         broadcast(room, { type: 'TEMPS_ECOULE', letter: room.letter, theme: room.theme, round: room.round });
         setTimeout(() => { if (rooms.get(room.code) && room.players.size >= 2) startRound(room); }, 2500);
