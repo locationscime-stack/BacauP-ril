@@ -285,6 +285,7 @@ $("local-stop").onclick = () => {
 /* ---- MODE EN LIGNE : protocole NuitNoire ---- */
 let ws = null, myPseudo = "", roomWatch = null, inRoom = false, currentLetter = "";
 let knownPlayers = new Set(), lobbySeen = false;
+let lastCode = null, reconnectTries = 0;
 
 function connectWs(onOpen) {
   if (ws && ws.readyState === 1) { onOpen(); return; }
@@ -294,7 +295,22 @@ function connectWs(onOpen) {
   ws.onopen = () => { wsSend({type:"ACCESS", code: INVITE_CODE}); onOpen(); };
   ws.onmessage = e => { try { handleServer(JSON.parse(e.data)); } catch(err){} };
   ws.onerror = connFail;
-  ws.onclose = () => { ws = null; stopTension(); if (inRoom) { inRoom = false; alert("Connexion perdue."); showPage("page-mode"); } };
+  ws.onclose = () => {
+    ws = null; stopTension();
+    if (!inRoom) return;
+    if (lastCode && reconnectTries < 6) {
+      reconnectTries++;
+      $("online-feedback").innerHTML = '<div class="conn-error">Connexion perdue, reconnexion (' + reconnectTries + '/6)...</div>';
+      setTimeout(() => {
+        if (!inRoom || !lastCode) return;
+        connectWs(() => { wsSend({type:"JOIN", code: lastCode, name: myPseudo}); });
+      }, 1500 * reconnectTries);
+    } else {
+      inRoom = false; lastCode = null;
+      alert("Connexion perdue.");
+      showPage("page-mode");
+    }
+  };
 }
 function connFail() {
   if (!ws || ws.readyState !== 1) {
@@ -353,6 +369,7 @@ function handleServer(msg) {
     }
     case "BIENVENUE":
       inRoom = true;
+      lastCode = msg.code; reconnectTries = 0;
       knownPlayers = new Set(); lobbySeen = false;
       stopRoomWatch();
       showPage("page-online-game");
