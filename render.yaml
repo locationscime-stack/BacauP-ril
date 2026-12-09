@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: bacau-pril
+    runtime: static
+    buildCommand: echo "Nothing to build"
+    staticPublishPath: ./
+    headers:
+      - path: /*
+        name: Cache-Control
+        value: no-cache
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
