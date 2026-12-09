@@ -136,14 +136,18 @@ $("home-btn").onclick = () => {
   showPage("page-mode");
 };
 
-/* ---- Code invité (validé aussi côté serveur, mécanisme NuitNoire) ---- */
+/* ---- Code invité : validation locale, le WebSocket n'est ouvert qu'en mode En Ligne ---- */
 function checkCode() {
   const code = $("code-input").value.trim();
   if (!code) return;
-  $("gate-error").classList.add("hidden");
-  connectWs(() => {
-    wsSend({type:"ACCESS", code: code});
-  });
+  if (code.toUpperCase() === INVITE_CODE) {
+    $("gate-error").classList.add("hidden");
+    showPage("page-mode");
+  } else {
+    $("gate-error").textContent = "Code invalide.";
+    $("gate-error").classList.remove("hidden");
+    $("code-input").value = "";
+  }
 }
 $("code-btn").onclick = checkCode;
 $("code-input").addEventListener("keydown", e => { if (e.key === "Enter") checkCode(); });
@@ -207,14 +211,14 @@ function connectWs(onOpen) {
   if (ws && ws.readyState === 1) { onOpen(); return; }
   const proto = location.protocol === "https:" ? "wss" : "ws";
   try { ws = new WebSocket(proto + "://" + location.host); } catch (e) { connFail(); return; }
-  ws.onopen = onOpen;
+  ws.onopen = () => { wsSend({type:"ACCESS", code: INVITE_CODE}); onOpen(); };
   ws.onmessage = e => { try { handleServer(JSON.parse(e.data)); } catch(err){} };
   ws.onerror = connFail;
   ws.onclose = () => { ws = null; if (inRoom) { inRoom = false; alert("Connexion perdue."); showPage("page-mode"); } };
 }
 function connFail() {
-  $("gate-error").textContent = "Connexion impossible : le mode en ligne doit être joué via l'URL Render.";
-  $("gate-error").classList.remove("hidden");
+  $("rooms-list").innerHTML = '<div class="conn-error">Connexion au serveur impossible. Le mode En Ligne requiert la version déployée du jeu (service Node sur Render).</div>';
+  $("gate-error").classList.add("hidden");
 }
 function wsSend(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
 
@@ -226,8 +230,7 @@ function submitPseudo() {
   if (!p) { $("pseudo-error").classList.remove("hidden"); return; }
   myPseudo = p;
   $("pseudo-error").classList.add("hidden");
-  if (ws && ws.readyState === 1) showPage("page-rooms");
-  else connectWs(() => { wsSend({type:"ACCESS", code: INVITE_CODE}); showPage("page-rooms"); });
+  connectWs(() => showPage("page-rooms"));
 }
 
 function startRoomWatch() {
@@ -250,7 +253,6 @@ function joinByCode() {
 function handleServer(msg) {
   switch (msg.type) {
     case "ACCESS_OK":
-      showPage("page-mode");
       break;
     case "SALONS": {
       if (inRoom) break;
@@ -333,9 +335,6 @@ function handleServer(msg) {
       $("online-log").textContent = msg.text;
       break;
     case "ERREUR":
-      $("gate-error").textContent = msg.text;
-      $("gate-error").classList.remove("hidden");
-      setTimeout(() => $("gate-error").classList.add("hidden"), 3000);
       $("rooms-list").innerHTML = '<div class="conn-error">' + escapeHtml(msg.text) + '</div>';
       break;
   }
