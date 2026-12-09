@@ -46,6 +46,7 @@
   .room-title { font-family:'Bungee'; font-size:clamp(1.2rem,4.5vw,1.7rem); color:var(--neon); text-shadow:0 0 14px rgba(0,240,255,.5); }
   .code-big { font-family:'Bungee',cursive; font-size:clamp(2.6rem,12vw,4.5rem); color:var(--yellow); text-shadow:0 0 30px rgba(255,212,0,.7); letter-spacing:6px; margin-top:.6rem; }
   .conn-error { color:#ff5b5b; font-weight:700; margin-top:1rem; font-size:1.1rem; }
+  .answer-input { width:min(420px,92vw); font-size:clamp(1.4rem,6vw,1.9rem); }
 </style>
 </head>
 <body>
@@ -106,7 +107,8 @@
     <div id="online-letter" class="big-letter"></div>
     <div id="online-theme" class="theme-text"></div>
     <div id="online-timer" class="timer-text hidden"></div>
-    <button id="online-stop" class="stop-btn hidden">STOP</button>
+    <input id="online-word" class="answer-input hidden" placeholder="Ta réponse..." maxlength="40" autocomplete="off">
+    <br><button id="online-submit" class="btn hidden">VALIDER</button>
     <div id="online-feedback"></div>
   </div>
   <div id="online-players" class="players-list"></div>
@@ -129,6 +131,7 @@ function showPage(id) {
 }
 $("home-btn").onclick = () => {
   stopLocalRound();
+  stopTension();
   wsSend({type:"QUITTER"});
   wsSend({type:"LIST_SALONS"});
   $("room-title").textContent = ""; $("room-code").classList.add("hidden");
@@ -153,17 +156,75 @@ function checkCode() {
 $("code-btn").onclick = checkCode;
 $("code-input").addEventListener("keydown", e => { if (e.key === "Enter") checkCode(); });
 
-/* ---- MODE LOCAL ---- */
-let localScore = 0, localRound = 0, localTimer = null, localTick = null, localStopShown = false;
-$("btn-local").onclick = () => { localScore = 0; localRound = 0; showPage("page-local"); startLocalRound(); };
+/* ---- Musique de tension (mode en ligne) : tic-tac qui accelere puis BOOM ---- */
+let audioCtx = null, tensionTimer = null, tensionEndsAt = 0;
+function ensureAudio() {
+  if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {} }
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+function playTick(strength) {
+  const ctx = ensureAudio(); if (!ctx) return;
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.type = "square";
+  o.frequency.value = 1600 + 500 * strength;
+  g.gain.setValueAtTime(0.12 + 0.13 * strength, ctx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.05);
+  o.connect(g); g.connect(ctx.destination);
+  o.start(); o.stop(ctx.currentTime + 0.06);
+}
+function playBoom() {
+  const ctx = ensureAudio(); if (!ctx) return;
+  // explosion : basse descendante + souffle
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.type = "sine";
+  o.frequency.setValueAtTime(120, ctx.currentTime);
+  o.frequency.exponentialRampToValueAtTime(28, ctx.currentTime + 0.9);
+  g.gain.setValueAtTime(0.9, ctx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.1);
+  o.connect(g); g.connect(ctx.destination);
+  o.start(); o.stop(ctx.currentTime + 1.2);
+  // souffle (bruit blanc court)
+  const buf = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random()*2-1) * (1 - i/d.length);
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  const ng = ctx.createGain();
+  ng.gain.setValueAtTime(0.5, ctx.currentTime);
+  ng.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+  src.connect(ng); ng.connect(ctx.destination);
+  src.start();
+}
+function startTension(endsAt) {
+  stopTension();
+  tensionEndsAt = endsAt;
+  ensureAudio();
+  const loop = () => {
+    if (!tensionEndsAt) return;
+    const left = (tensionEndsAt - Date.now()) / 1000;
+    if (left <= 0) { playBoom(); stopTension(); return; }
+    const progress = Math.min(1, 1 - left / 60); // 0 au debut, 1 a la fin
+    playTick(progress);
+    // intervalle de plus en plus court : 1000ms -> 130ms
+    const interval = 1000 - 870 * progress;
+    tensionTimer = setTimeout(loop, interval);
+  };
+  loop();
+}
+function stopTension() { if (tensionTimer) { clearTimeout(tensionTimer); tensionTimer = null; } tensionEndsAt = 0; }
 
-function updateScore() { $("score").textContent = "TOUR " + localRound + " · Gagnés : " + localScore; }
+/* ---- MODE LOCAL : tours joues uniquement ---- */
+let localRound = 0, localTimer = null, localTick = null, localStopShown = false;
+$("btn-local").onclick = () => { localRound = 0; showPage("page-local"); startLocalRound(); };
 
 function startLocalRound() {
   $("local-round").classList.add("hidden");
   $("local-feedback").innerHTML = "";
   localRound++;
-  updateScore();
+  $("score").textContent = "TOUR " + localRound;
   $("score").classList.remove("hidden");
   let n = 3;
   $("local-countdown").textContent = n;
@@ -202,14 +263,12 @@ $("local-stop").onclick = () => {
   if (!localStopShown) return;
   stopLocalRound();
   hideLocalAnswer();
-  localScore++;
-  updateScore();
   $("local-feedback").innerHTML = '<div class="msg-ok">CHRONO ARRÊTÉ À ' + $("local-timer").textContent.replace(" s","") + ' s ! Tour suivant...</div>';
   setTimeout(startLocalRound, 1800);
 };
 
 /* ---- MODE EN LIGNE : protocole NuitNoire ---- */
-let ws = null, myPseudo = "", roomWatch = null, inRoom = false;
+let ws = null, myPseudo = "", roomWatch = null, inRoom = false, currentLetter = "";
 
 function connectWs(onOpen) {
   if (ws && ws.readyState === 1) { onOpen(); return; }
@@ -219,11 +278,11 @@ function connectWs(onOpen) {
   ws.onopen = () => { wsSend({type:"ACCESS", code: INVITE_CODE}); onOpen(); };
   ws.onmessage = e => { try { handleServer(JSON.parse(e.data)); } catch(err){} };
   ws.onerror = connFail;
-  ws.onclose = () => { ws = null; if (inRoom) { inRoom = false; alert("Connexion perdue."); showPage("page-mode"); } };
+  ws.onclose = () => { ws = null; stopTension(); if (inRoom) { inRoom = false; alert("Connexion perdue."); showPage("page-mode"); } };
 }
 function connFail() {
   if (!ws || ws.readyState !== 1) {
-    $("rooms-list").innerHTML = '<div class="conn-error">Connexion au serveur impossible.<br>Ouvre bien le jeu via son URL Render (bacau-peril.onrender.com) et vérifie que le service Render est déployé en Node (Build : npm install, Start : node server.js).</div>';
+    $("rooms-list").innerHTML = '<div class="conn-error">Connexion au serveur impossible.<br>Ouvre bien le jeu via son URL Render et vérifie que le service Render est déployé en Node.</div>';
   }
 }
 function wsSend(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
@@ -300,6 +359,7 @@ function handleServer(msg) {
       break;
     case "DECOMPTE":
       showPage("page-online-game");
+      stopTension();
       $("online-round").classList.add("hidden");
       $("online-feedback").innerHTML = "";
       $("room-title").textContent = "MANCHE " + msg.round;
@@ -313,6 +373,7 @@ function handleServer(msg) {
       }, 1000);
       break;
     case "LETTRE":
+      currentLetter = msg.letter;
       $("online-countdown").textContent = "";
       $("online-round").classList.remove("hidden");
       $("online-letter").textContent = msg.letter;
@@ -323,17 +384,24 @@ function handleServer(msg) {
     case "THEME":
       $("online-theme").textContent = "THÈME : " + msg.theme;
       startOnlineTicker(msg.endsAt);
-      $("online-stop").classList.remove("hidden");
+      $("online-word").value = "";
+      $("online-word").classList.remove("hidden");
+      $("online-submit").classList.remove("hidden");
       $("online-feedback").innerHTML = "";
+      try { $("online-word").focus(); } catch(e){}
+      startTension(msg.endsAt); // musique tic-tac stressante
       break;
     case "MANCHE_GAGNEE":
       stopOnlineTicker();
+      stopTension();
+      playBoom();
       hideOnlineAnswer();
-      $("online-feedback").innerHTML = '<div class="msg-ok">&#127881; ' + escapeHtml(msg.winner) + ' REMPORTE LA MANCHE !</div>';
+      $("online-feedback").innerHTML = '<div class="msg-ok">&#127881; ' + escapeHtml(msg.winner) + ' gagne avec « ' + escapeHtml(msg.word) + ' » !</div>';
       renderPlayers(msg.players);
       break;
     case "TEMPS_ECOULE":
       stopOnlineTicker();
+      stopTension();
       hideOnlineAnswer();
       $("online-feedback").innerHTML = '<div class="msg-info">Temps écoulé, personne n\'a trouvé...</div>';
       break;
@@ -341,7 +409,7 @@ function handleServer(msg) {
       $("online-log").textContent = msg.text;
       break;
     case "ERREUR":
-      $("rooms-list").innerHTML = '<div class="conn-error">' + escapeHtml(msg.text) + '</div>';
+      $("online-feedback").innerHTML = '<div class="conn-error">' + escapeHtml(msg.text) + '</div>';
       break;
   }
 }
@@ -368,8 +436,19 @@ function startOnlineTicker(endsAt) {
   onlineTick = setInterval(tick, 250);
 }
 function stopOnlineTicker() { if (onlineTick) { clearInterval(onlineTick); onlineTick = null; } }
-function hideOnlineAnswer() { $("online-timer").classList.add("hidden"); $("online-stop").classList.add("hidden"); }
-$("online-stop").onclick = () => wsSend({type:"BUZZ"});
+function hideOnlineAnswer() { $("online-timer").classList.add("hidden"); $("online-word").classList.add("hidden"); $("online-submit").classList.add("hidden"); }
+
+function submitOnlineAnswer() {
+  const w = $("online-word").value.trim();
+  if (!w) return;
+  if (w.toUpperCase().indexOf(currentLetter) !== 0) {
+    $("online-feedback").innerHTML = '<div class="conn-error">Le mot doit commencer par ' + currentLetter + '</div>';
+    return;
+  }
+  wsSend({type:"BUZZ", word: w});
+}
+$("online-submit").onclick = submitOnlineAnswer;
+$("online-word").addEventListener("keydown", e => { if (e.key === "Enter") submitOnlineAnswer(); });
 
 function escapeHtml(s) { return s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 </script>
