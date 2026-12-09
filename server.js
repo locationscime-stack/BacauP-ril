@@ -9,6 +9,18 @@ const PORT = process.env.PORT || 3000;
 /* Code invite requis pour acceder au jeu (variable d'env BP_ACCESS_CODE, 'B-6667' par defaut ; chaine vide = acces libre) */
 const ACCESS_CODE = (process.env.BP_ACCESS_CODE !== undefined ? process.env.BP_ACCESS_CODE : 'B-6667').trim();
 
+/* ---------- Logo BAC : reconstitution depuis les morceaux base64 logo_parts/ ---------- */
+let LOGO_PNG = null;
+try {
+  const dir = path.join(__dirname, 'logo_parts');
+  const parts = fs.readdirSync(dir).filter(f => f.endsWith('.txt')).sort();
+  const b64 = parts.map(f => fs.readFileSync(path.join(dir, f), 'utf8').trim()).join('');
+  LOGO_PNG = Buffer.from(b64, 'base64');
+  console.log('Logo BAC reconstitue : ' + LOGO_PNG.length + ' octets (' + parts.length + ' morceaux)');
+} catch (e) {
+  console.log('logo_parts indisponible, logo absent : ' + e.message);
+}
+
 const THEMES = ["Animal","Ville","Pays","Métier","Fruit ou légume","Sport","Objet","Prénom","Marque","Film ou série","Musique","Plat","Fleur ou arbre","Vêtement","Insecte","Couleur","Capital","Monument","Boisson"];
 const LETTERS = "ABCDEFGHJKLMNPRSTVWZ".split("");
 const ROUND_TIME = 60;
@@ -30,8 +42,7 @@ function newRoom() {
     code: makeCode(),
     players: new Map(),
     phase: 'LOBBY',
-    round: 0,
-    letter: '', theme: '',
+    round: 0, letter: '', theme: '',
     timer: null,
     endsAt: 0,
   };
@@ -91,7 +102,14 @@ function handleBuzz(room, player, word) {
 }
 
 const server = http.createServer((req, res) => {
-  let file = req.url === '/' ? '/index.html' : req.url.split('?')[0];
+  const url = req.url.split('?')[0];
+  /* Logo et icones PWA servis depuis la memoire */
+  if (LOGO_PNG && (url === '/logo.png' || url === '/apple-touch-icon.png' || url === '/favicon.ico')) {
+    res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' });
+    res.end(LOGO_PNG);
+    return;
+  }
+  let file = url === '/' ? '/index.html' : url;
   const p = path.join(__dirname, file);
   if (!p.startsWith(__dirname) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) {
     res.writeHead(404); res.end('404'); return;
