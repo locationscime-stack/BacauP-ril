@@ -248,7 +248,7 @@ function showPage(id) {
   $("score").classList.add("hidden");
   $("manche-ind").classList.add("hidden");
   if (id === "page-rooms") startRoomWatch(); else stopRoomWatch();
-  if (id === "page-mode") startZen(); else stopZen();
+  if (id === "page-mode" || id === "page-rooms" || id === "page-pseudo") startZen(); else stopZen();
 }
 $("home-btn").onclick = () => {
   stopLocalRound();
@@ -305,6 +305,24 @@ function playTick(strength) {
   o.connect(g); g.connect(ctx.destination);
   o.start(); o.stop(ctx.currentTime + 0.06);
 }
+function playCount() {
+  const ctx = ensureAudio(); if (!ctx || !soundOn) return;
+  const o = ctx.createOscillator(); const g = ctx.createGain();
+  o.type = "square"; o.frequency.value = 660;
+  g.gain.setValueAtTime(0.16, ctx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
+  o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.13);
+}
+function playReveal() {
+  const ctx = ensureAudio(); if (!ctx || !soundOn) return;
+  const o = ctx.createOscillator(); const g = ctx.createGain();
+  o.type = "sawtooth";
+  o.frequency.setValueAtTime(300, ctx.currentTime);
+  o.frequency.exponentialRampToValueAtTime(1200, ctx.currentTime + 0.25);
+  g.gain.setValueAtTime(0.14, ctx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+  o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.36);
+}
 function playFail() {
   const ctx = ensureAudio(); if (!ctx || !soundOn) return;
   // "wah wah wah wahh" descendant
@@ -350,28 +368,44 @@ function startZen() {
   if (!soundOn) return;
   stopZen();
   const ctx = ensureAudio(); if (!ctx) return;
-  const g = ctx.createGain();
-  g.gain.setValueAtTime(0.0001, ctx.currentTime);
-  g.gain.linearRampToValueAtTime(0.06, ctx.currentTime + 3);
-  g.connect(ctx.destination);
-  const oscs = [220, 277.18, 329.63, 440].map((f, i) => {
-    const o = ctx.createOscillator();
-    o.type = "sine"; o.frequency.value = f;
-    const og = ctx.createGain(); og.gain.value = i === 3 ? 0.12 : 0.3;
-    o.connect(og); og.connect(g); o.start();
-    return o;
-  });
-  zenNodes = { g: g, oscs: oscs };
-  zenTimer = setTimeout(stopZen, 60000);
+  const master = ctx.createGain();
+  master.gain.setValueAtTime(0.0001, ctx.currentTime);
+  master.gain.linearRampToValueAtTime(0.05, ctx.currentTime + 1.5);
+  master.connect(ctx.destination);
+  // boucle Am - F - G - E, basse + arpège
+  const chords = [
+    { bass: 110.00, arp: [220.00, 261.63, 329.63, 440.00] },
+    { bass: 87.31,  arp: [174.61, 220.00, 261.63, 349.23] },
+    { bass: 98.00,  arp: [196.00, 246.94, 293.66, 392.00] },
+    { bass: 82.41,  arp: [164.81, 207.65, 246.94, 329.63] }
+  ];
+  let step = 0;
+  const tempo = 280;
+  const sched = () => {
+    if (!zenNodes) return;
+    const ch = chords[Math.floor(step / 8) % 4];
+    const t0 = ctx.currentTime + 0.05;
+    if (step % 8 === 0) {
+      const o = ctx.createOscillator(); const g = ctx.createGain();
+      o.type = "triangle"; o.frequency.value = ch.bass;
+      g.gain.setValueAtTime(0.55, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.9);
+      o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + 0.95);
+    }
+    const o2 = ctx.createOscillator(); const g2 = ctx.createGain();
+    o2.type = "sine"; o2.frequency.value = ch.arp[step % 4] * (step % 8 >= 4 ? 2 : 1);
+    g2.gain.setValueAtTime(0.28, t0); g2.gain.exponentialRampToValueAtTime(0.001, t0 + 0.26);
+    o2.connect(g2); g2.connect(master); o2.start(t0); o2.stop(t0 + 0.3);
+    step++;
+    zenTimer = setTimeout(sched, tempo);
+  };
+  zenNodes = { g: master, oscs: [] };
+  sched();
 }
 function stopZen() {
   if (zenTimer) { clearTimeout(zenTimer); zenTimer = null; }
   if (zenNodes) {
     try {
-      if (audioCtx) {
-        zenNodes.g.gain.linearRampToValueAtTime(0.0001, audioCtx.currentTime + 0.8);
-        zenNodes.oscs.forEach(o => { try { o.stop(audioCtx.currentTime + 1); } catch(e){} });
-      }
+      if (audioCtx) zenNodes.g.gain.linearRampToValueAtTime(0.0001, audioCtx.currentTime + 0.5);
     } catch(e) {}
     zenNodes = null;
   }
@@ -441,15 +475,17 @@ function startLocalRound() {
   $("manche-ind").classList.remove("hidden");
   let n = 3;
   $("local-countdown").textContent = n;
+  playCount();
   localTimer = setInterval(() => {
     n--;
-    if (n > 0) $("local-countdown").textContent = n;
+    if (n > 0) { $("local-countdown").textContent = n; playCount(); }
     else { clearInterval(localTimer); $("local-countdown").textContent = ""; showLocalLetter(); }
   }, 1000);
 }
 function stopLocalRound() { clearInterval(localTimer); clearInterval(localTick); localTimer = null; localTick = null; }
 function replay(el) { el.style.animation = "none"; void el.offsetWidth; el.style.animation = ""; }
 function showLocalLetter() {
+  playReveal();
   const letter = rand(LETTERS);
   $("local-round").classList.remove("hidden");
   $("local-letter").textContent = letter;
@@ -633,10 +669,11 @@ function handleServer(msg) {
       $("room-title").textContent = "MOT " + (((msg.round - 1) % 10) + 1) + " / 10";
       $("online-countdown").textContent = msg.n;
       replay($("online-countdown"));
+      playCount();
       let n = msg.n;
       const c = setInterval(() => {
         n--;
-        if (n > 0) { $("online-countdown").textContent = n; replay($("online-countdown")); }
+        if (n > 0) { $("online-countdown").textContent = n; replay($("online-countdown")); playCount(); }
         else { clearInterval(c); $("online-countdown").textContent = ""; }
       }, 1000);
       break;
@@ -651,6 +688,7 @@ function handleServer(msg) {
       $("manche-home").onclick = () => { $("home-btn").click(); };
       break;
     case "LETTRE":
+      playReveal();
       currentLetter = msg.letter;
       $("online-countdown").textContent = "";
       $("online-round").classList.remove("hidden");
