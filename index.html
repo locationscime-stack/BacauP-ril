@@ -292,17 +292,18 @@ renderSoundBtn();
 /* ---- Durée de tour (menu) : 5 / 10 / 15 s ---- */
 let roundTime = parseInt(localStorage.getItem("bp-time-v1"), 10) || 15;
 function renderTimeOpts() { document.querySelectorAll(".time-opt").forEach(b => b.classList.toggle("on", parseInt(b.dataset.t, 10) === roundTime)); }
-document.querySelectorAll(".time-opt").forEach(b => b.onclick = () => { roundTime = parseInt(b.dataset.t, 10); localStorage.setItem("bp-time-v1", roundTime); renderTimeOpts(); });
+document.querySelectorAll(".time-opt").forEach(b => b.onclick = () => { roundTime = parseInt(b.dataset.t, 10); localStorage.setItem("bp-time-v1", roundTime); renderTimeOpts(); wsSend({type:"SET_TIME", t: roundTime}); });
 renderTimeOpts();
 function startTension(endsAt) {
   stopTension();
   tensionEndsAt = endsAt;
+  const dur = Math.max(3, (endsAt - Date.now()) / 1000);
   ensureAudio();
   const loop = () => {
     if (!tensionEndsAt) return;
     const left = (tensionEndsAt - Date.now()) / 1000;
     if (left <= 0) { playBoom(); stopTension(); return; }
-    const progress = Math.min(1, 1 - left / (roundTime || 20)); // 0 au debut, 1 a la fin
+    const progress = Math.min(1, 1 - left / dur); // 0 au debut, 1 a la fin
     playTick(progress);
     // intervalle de plus en plus court : 1000ms -> 130ms
     const interval = 1000 - 870 * progress;
@@ -320,8 +321,6 @@ function startLocalRound() {
   $("local-round").classList.add("hidden");
   $("local-feedback").innerHTML = "";
   localRound++;
-  $("score").textContent = "TOUR " + localRound;
-  $("score").classList.remove("hidden");
   let n = 3;
   $("local-countdown").textContent = n;
   localTimer = setInterval(() => {
@@ -363,7 +362,7 @@ $("local-stop").onclick = () => {
   stopTension();
   hideLocalAnswer();
   $("local-feedback").innerHTML = '<div class="msg-ok">CHRONO ARRÊTÉ À ' + $("local-timer").textContent.replace(" s","") + ' s ! Tour suivant...</div>';
-  setTimeout(startLocalRound, 1800);
+  setTimeout(startLocalRound, 1200);
 };
 
 /* ---- MODE EN LIGNE : protocole NuitNoire ---- */
@@ -379,7 +378,7 @@ function connectWs(onOpen) {
   const proto = location.protocol === "https:" ? "wss" : "ws";
   $("rooms-list").innerHTML = '<div class="msg-info">Connexion au serveur...</div>';
   try { ws = new WebSocket(proto + "://" + location.host); } catch (e) { connFail(); return; }
-  ws.onopen = () => { connTries = 0; wsSend({type:"ACCESS", code: INVITE_CODE}); onOpen(); };ws.onopen = () => { wsSend({type:"ACCESS", code: INVITE_CODE}); onOpen(); };
+  ws.onopen = () => { connTries = 0; wsSend({type:"ACCESS", code: INVITE_CODE}); onOpen(); };
   ws.onmessage = e => { try { handleServer(JSON.parse(e.data)); } catch(err){} };
   ws.onerror = () => {};
   ws.onclose = () => {
@@ -467,6 +466,7 @@ function handleServer(msg) {
     }
     case "BIENVENUE":
       inRoom = true;
+      wsSend({type:"SET_TIME", t: roundTime});
       lastCode = msg.code; reconnectTries = 0;
       knownPlayers = new Set(); lobbySeen = false;
       stopRoomWatch();
