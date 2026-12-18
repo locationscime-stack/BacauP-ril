@@ -68,7 +68,7 @@
   .time-opt.on { border-color:var(--yellow); color:var(--yellow); box-shadow:0 0 10px rgba(255,212,0,.4); }
   .menu-credit { font-size:.7rem; font-weight:700; letter-spacing:.5px; text-align:center; opacity:.9; }
   .answer-input { width:min(420px,92vw); font-size:clamp(1.4rem,6vw,1.9rem); }
-  .manche-ind { position:fixed; top:1.1rem; left:50%; transform:translateX(-50%); z-index:10; font-family:'Bungee'; font-size:1rem; color:var(--yellow); letter-spacing:2px; text-shadow:0 0 12px rgba(255,212,0,.5); }
+  .manche-ind { position:fixed; top:3.6rem; left:50%; transform:translateX(-50%); z-index:10; font-family:'Bungee'; font-size:1rem; color:var(--yellow); letter-spacing:2px; text-shadow:0 0 12px rgba(255,212,0,.5); }
   .menu-label { font-size:.6rem; font-weight:700; letter-spacing:2px; color:#9aa3c7; text-transform:uppercase; text-align:center; }
   /* Thèmes de couleurs */
   @keyframes bp-rainbow { 0% { filter:hue-rotate(0deg) drop-shadow(0 0 18px rgba(255,45,149,.55)); } 100% { filter:hue-rotate(360deg) drop-shadow(0 0 18px rgba(170,45,255,.55)); } }
@@ -282,6 +282,15 @@ function ensureAudio() {
   if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
   return audioCtx;
 }
+function playTap() {
+  const ctx = ensureAudio(); if (!ctx || !soundOn) return;
+  const o = ctx.createOscillator(); const g = ctx.createGain();
+  o.type = "triangle"; o.frequency.value = 880;
+  g.gain.setValueAtTime(0.15, ctx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.07);
+  o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.08);
+}
+document.addEventListener("click", e => { if (e.target.closest("button")) playTap(); }, true);
 function playTick(strength) {
   const ctx = ensureAudio(); if (!ctx) return;
   if (!soundOn) return;
@@ -459,9 +468,13 @@ $("local-stop").onclick = () => {
 };
 function localWordDone() {
   localWords++;
-  if (localWords >= 10) { localWords = 0; localManche++; $("local-feedback").innerHTML = '<div class="msg-ok">MANCHE ' + localManche + ' !</div>'; }
   $("manche-ind").textContent = "MANCHE " + localManche;
-  setTimeout(startLocalRound, 1200);
+  if (localWords < 10) { setTimeout(startLocalRound, 1200); return; }
+  localWords = 0; localManche++;
+  $("manche-ind").textContent = "MANCHE " + localManche;
+  $("local-feedback").innerHTML = '<div class="msg-ok">MANCHE ' + (localManche - 1) + ' TERMINÉE !</div><button id="local-next" class="btn">MANCHE SUIVANTE</button><button id="local-home" class="btn">ACCUEIL</button>';
+  $("local-next").onclick = () => { $("local-feedback").innerHTML = ""; startLocalRound(); };
+  $("local-home").onclick = () => { $("home-btn").click(); };
 }
 
 /* ---- MODE EN LIGNE : protocole NuitNoire ---- */
@@ -610,6 +623,16 @@ function handleServer(msg) {
         if (n > 0) { $("online-countdown").textContent = n; replay($("online-countdown")); }
         else { clearInterval(c); $("online-countdown").textContent = ""; }
       }, 1000);
+      break;
+    case "MANCHE_FIN":
+      stopOnlineTicker();
+      stopTension();
+      hideOnlineAnswer();
+      $("room-title").textContent = "MANCHE " + Math.ceil(msg.round / 10) + " TERMINÉE";
+      showManche(msg.round + 10);
+      $("online-feedback").innerHTML = '<div class="msg-ok">Manche terminée !</div><button id="manche-next" class="btn">MANCHE SUIVANTE</button><button id="manche-home" class="btn">ACCUEIL</button>';
+      $("manche-next").onclick = () => { wsSend({type:"CONTINUE"}); $("online-feedback").innerHTML = '<div class="msg-info">Manche suivante...</div>'; };
+      $("manche-home").onclick = () => { $("home-btn").click(); };
       break;
     case "LETTRE":
       currentLetter = msg.letter;
