@@ -58,11 +58,16 @@
   .share-btn:hover { transform:scale(1.06); box-shadow:0 0 30px rgba(255,45,149,.8); }
   .share-btn svg { width:1.05em; height:1.05em; stroke:#fff; fill:none; stroke-width:5; stroke-linecap:round; stroke-linejoin:round; }
   .answer-input { width:min(420px,92vw); font-size:clamp(1.4rem,6vw,1.9rem); }
+  .sound-btn { position:fixed; top:1rem; right:4.6rem; z-index:10; width:2.6rem; height:2.6rem; border-radius:50%; background:#141830; border:2px solid var(--neon); color:var(--neon); cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; box-shadow:0 0 14px rgba(0,240,255,.4); }
+  .sound-btn svg { width:1.3rem; height:1.3rem; }
+  .sound-btn.off { border-color:#555a7a; color:#9aa3c7; box-shadow:none; }
+  .revi-link { display:inline-block; margin-top:1.4rem; color:var(--yellow); font-weight:700; text-decoration:none; border-bottom:2px dotted var(--yellow); letter-spacing:1px; }
 </style>
 </head>
 <body>
 <div class="logo-bg"></div>
 <div id="score" class="hidden"></div>
+<button id="sound-btn" class="sound-btn" aria-label="Son"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path id="sound-waves" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><line id="sound-cross" x1="3" y1="3" x2="21" y2="21" style="display:none"/></svg></button>
 <button id="home-btn" class="home-btn hidden">&larr; ACCUEIL</button>
 
 <div id="page-gate" class="page">
@@ -85,6 +90,8 @@
 </div>
 
 <div id="page-local" class="page hidden">
+  <a class="revi-link" href="https://locationscime-stack.github.io/CharlesEtduc/" target="_blank" rel="noopener">APP RÉVI · CHARLESETDUC</a>
+
   <div id="local-countdown" class="countdown"></div>
   <div id="local-round" class="hidden">
     <div id="local-letter" class="big-letter"></div>
@@ -143,6 +150,7 @@ function showPage(id) {
   $("home-btn").classList.toggle("hidden", id === "page-gate" || id === "page-mode");
   $("score").classList.add("hidden");
   if (id === "page-rooms") startRoomWatch(); else stopRoomWatch();
+  if (id === "page-mode") startZen(); else stopZen();
 }
 $("home-btn").onclick = () => {
   stopLocalRound();
@@ -180,6 +188,7 @@ function ensureAudio() {
 }
 function playTick(strength) {
   const ctx = ensureAudio(); if (!ctx) return;
+  if (!soundOn) return;
   const o = ctx.createOscillator();
   const g = ctx.createGain();
   o.type = "square";
@@ -191,6 +200,7 @@ function playTick(strength) {
 }
 function playBoom() {
   const ctx = ensureAudio(); if (!ctx) return;
+  if (!soundOn) return;
   // explosion : basse descendante + souffle
   const o = ctx.createOscillator();
   const g = ctx.createGain();
@@ -213,6 +223,53 @@ function playBoom() {
   src.connect(ng); ng.connect(ctx.destination);
   src.start();
 }
+/* ---- Musique zen d'accueil : nappe douce pendant une minute ---- */
+let zenTimer = null, zenNodes = null;
+function startZen() {
+  if (!soundOn) return;
+  stopZen();
+  const ctx = ensureAudio(); if (!ctx) return;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, ctx.currentTime);
+  g.gain.linearRampToValueAtTime(0.06, ctx.currentTime + 3);
+  g.connect(ctx.destination);
+  const oscs = [220, 277.18, 329.63, 440].map((f, i) => {
+    const o = ctx.createOscillator();
+    o.type = "sine"; o.frequency.value = f;
+    const og = ctx.createGain(); og.gain.value = i === 3 ? 0.12 : 0.3;
+    o.connect(og); og.connect(g); o.start();
+    return o;
+  });
+  zenNodes = { g: g, oscs: oscs };
+  zenTimer = setTimeout(stopZen, 60000);
+}
+function stopZen() {
+  if (zenTimer) { clearTimeout(zenTimer); zenTimer = null; }
+  if (zenNodes) {
+    try {
+      if (audioCtx) {
+        zenNodes.g.gain.linearRampToValueAtTime(0.0001, audioCtx.currentTime + 0.8);
+        zenNodes.oscs.forEach(o => { try { o.stop(audioCtx.currentTime + 1); } catch(e){} });
+      }
+    } catch(e) {}
+    zenNodes = null;
+  }
+}
+/* ---- Bouton haut-parleur : coupe tous les sons ---- */
+let soundOn = (localStorage.getItem("bp-sound-v1") !== "0");
+function renderSoundBtn() {
+  $("sound-btn").classList.toggle("off", !soundOn);
+  $("sound-waves").style.display = soundOn ? "" : "none";
+  $("sound-cross").style.display = soundOn ? "none" : "";
+}
+$("sound-btn").onclick = () => {
+  soundOn = !soundOn;
+  localStorage.setItem("bp-sound-v1", soundOn ? "1" : "0");
+  renderSoundBtn();
+  if (!soundOn) { stopZen(); stopTension(); }
+  else if (!$("page-mode").classList.contains("hidden")) startZen();
+};
+renderSoundBtn();
 function startTension(endsAt) {
   stopTension();
   tensionEndsAt = endsAt;
@@ -263,6 +320,7 @@ function showLocalLetter() {
 function showLocalTheme(letter) {
   $("local-theme").textContent = "THÈME : " + rand(THEMES);
   let t = 60;
+  startTension(Date.now() + 60000);
   $("local-timer").classList.remove("hidden");
   $("local-timer").textContent = t + " s";
   $("local-stop").classList.remove("hidden");
@@ -270,13 +328,15 @@ function showLocalTheme(letter) {
   localTick = setInterval(() => {
     t--;
     $("local-timer").textContent = t + " s";
-    if (t <= 0) { clearInterval(localTick); $("local-timer").textContent = "TEMPS ÉCOULÉ !"; localStopShown = false; $("local-stop").classList.add("hidden"); }
+    if (t <= 0) { clearInterval(localTick);
+      stopTension(); $("local-timer").textContent = "TEMPS ÉCOULÉ !"; localStopShown = false; $("local-stop").classList.add("hidden"); }
   }, 1000);
 }
 function hideLocalAnswer() { $("local-timer").classList.add("hidden"); $("local-stop").classList.add("hidden"); localStopShown = false; }
 $("local-stop").onclick = () => {
   if (!localStopShown) return;
   stopLocalRound();
+  stopTension();
   hideLocalAnswer();
   $("local-feedback").innerHTML = '<div class="msg-ok">CHRONO ARRÊTÉ À ' + $("local-timer").textContent.replace(" s","") + ' s ! Tour suivant...</div>';
   setTimeout(startLocalRound, 1800);
@@ -287,17 +347,31 @@ let ws = null, myPseudo = "", roomWatch = null, inRoom = false, currentLetter = 
 let knownPlayers = new Set(), lobbySeen = false;
 let lastCode = null, reconnectTries = 0;
 
+let connTries = 0, pendingOpen = null;
+
 function connectWs(onOpen) {
   if (ws && ws.readyState === 1) { onOpen(); return; }
+  pendingOpen = onOpen;
   const proto = location.protocol === "https:" ? "wss" : "ws";
   $("rooms-list").innerHTML = '<div class="msg-info">Connexion au serveur...</div>';
   try { ws = new WebSocket(proto + "://" + location.host); } catch (e) { connFail(); return; }
-  ws.onopen = () => { wsSend({type:"ACCESS", code: INVITE_CODE}); onOpen(); };
+  ws.onopen = () => { connTries = 0; wsSend({type:"ACCESS", code: INVITE_CODE}); onOpen(); };ws.onopen = () => { wsSend({type:"ACCESS", code: INVITE_CODE}); onOpen(); };
   ws.onmessage = e => { try { handleServer(JSON.parse(e.data)); } catch(err){} };
-  ws.onerror = connFail;
+  ws.onerror = () => {};
   ws.onclose = () => {
     ws = null; stopTension();
     if (!inRoom) return;
+    if (!inRoom) {
+      if (connTries < 6) {
+        connTries++;
+        $("rooms-list").innerHTML = '<div class="msg-info">Serveur en réveil, reconnexion (' + connTries + '/6)...</div>';
+        setTimeout(() => { if (!inRoom && !lastCode) connectWs(pendingOpen || (() => showPage("page-rooms"))); }, 2500);
+      } else {
+        connTries = 0;
+        connFail();
+      }
+      return;
+    }
     if (lastCode && reconnectTries < 6) {
       reconnectTries++;
       $("online-feedback").innerHTML = '<div class="conn-error">Connexion perdue, reconnexion (' + reconnectTries + '/6)...</div>';
