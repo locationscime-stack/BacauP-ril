@@ -281,6 +281,8 @@ function renderSoundBtn() {
   $("sound-label").textContent = soundOn ? "Son" : "Muet";
 }
 $("menu-toggle").onclick = () => $("menu-drawer").classList.toggle("open");
+document.addEventListener("click", e => { if (!$("menu-drawer").contains(e.target)) $("menu-drawer").classList.remove("open"); });
+function menuClose() { $("menu-drawer").classList.remove("open"); }
 $("menu-sound").onclick = () => {
   soundOn = !soundOn;
   localStorage.setItem("bp-sound-v1", soundOn ? "1" : "0");
@@ -292,7 +294,7 @@ renderSoundBtn();
 /* ---- Durée de tour (menu) : 5 / 10 / 15 s ---- */
 let roundTime = parseInt(localStorage.getItem("bp-time-v1"), 10) || 15;
 function renderTimeOpts() { document.querySelectorAll(".time-opt").forEach(b => b.classList.toggle("on", parseInt(b.dataset.t, 10) === roundTime)); }
-document.querySelectorAll(".time-opt").forEach(b => b.onclick = () => { roundTime = parseInt(b.dataset.t, 10); localStorage.setItem("bp-time-v1", roundTime); renderTimeOpts(); wsSend({type:"SET_TIME", t: roundTime}); });
+document.querySelectorAll(".time-opt").forEach(b => b.onclick = () => { roundTime = parseInt(b.dataset.t, 10); localStorage.setItem("bp-time-v1", roundTime); renderTimeOpts(); wsSend({type:"SET_TIME", t: roundTime}); menuClose(); });
 renderTimeOpts();
 function startTension(endsAt) {
   stopTension();
@@ -639,12 +641,12 @@ $("online-word").addEventListener("keydown", e => { if (e.key === "Enter") submi
 
 function escapeHtml(s) { return s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 $("menu-share").onclick = () => {
-  const data = { title: "BacauPeril", text: "Rejoins-moi sur BacauPeril ! Code d'accès : " + INVITE_CODE, url: location.origin };
+  menuClose();
+  const data = { title: "BacauPeril", text: "Viens jouer à BacauPeril !", url: location.origin };
   if (navigator.share) { navigator.share(data).catch(() => {}); }
   else {
-    const txt = data.text + " " + data.url;
-    if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
-    alert("Lien et code d'accès copiés !");
+    if (navigator.clipboard) navigator.clipboard.writeText(data.url).catch(() => {});
+    alert("Lien copié !");
   }
 };
 </script>
