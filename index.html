@@ -54,7 +54,7 @@
   .room-title { font-family:'Bungee'; font-size:clamp(1.2rem,4.5vw,1.7rem); color:var(--neon); text-shadow:0 0 14px rgba(0,240,255,.5); }
   .code-big { font-family:'Bungee',cursive; font-size:clamp(2.6rem,12vw,4.5rem); color:var(--yellow); text-shadow:0 0 30px rgba(255,212,0,.7); letter-spacing:6px; margin-top:.6rem; }
   .conn-error { color:#ff5b5b; font-weight:700; margin-top:1rem; font-size:1.1rem; }
-  .share-btn { position:fixed; top:1rem; right:7.6rem; z-index:10; display:inline-flex; align-items:center; gap:.4rem; font-family:'Bungee',cursive; font-size:clamp(.6rem,2.4vw,.75rem); letter-spacing:1px; padding:.5rem .8rem; border:none; border-radius:22px; color:#fff; background:linear-gradient(90deg,#00c3ff,#ff2d95); cursor:pointer; box-shadow:0 0 18px rgba(255,45,149,.45); transition:transform .12s; }
+  .share-btn { position:fixed; top:1rem; right:1rem; z-index:10; display:inline-flex; align-items:center; gap:.4rem; font-family:'Bungee',cursive; font-size:clamp(.6rem,2.4vw,.75rem); letter-spacing:1px; padding:.5rem .8rem; border:none; border-radius:22px; color:#fff; background:linear-gradient(90deg,#00c3ff,#ff2d95); cursor:pointer; box-shadow:0 0 18px rgba(255,45,149,.45); transition:transform .12s; }
   .share-btn:hover { transform:scale(1.06); box-shadow:0 0 30px rgba(255,45,149,.8); }
   .share-btn svg { width:.95rem; height:.95rem; stroke:#fff; fill:none; stroke-width:5; stroke-linecap:round; stroke-linejoin:round; }
   .answer-input { width:min(420px,92vw); font-size:clamp(1.4rem,6vw,1.9rem); }
@@ -150,6 +150,7 @@ function showPage(id) {
   PAGES.forEach(p => $(p).classList.toggle("hidden", p !== id));
   $("home-btn").classList.toggle("hidden", id === "page-gate" || id === "page-mode");
   $("score").classList.add("hidden");
+  $("share-btn").classList.toggle("hidden", id !== "page-mode");
   if (id === "page-rooms") startRoomWatch(); else stopRoomWatch();
   if (id === "page-mode") startZen(); else stopZen();
 }
@@ -473,10 +474,8 @@ function handleServer(msg) {
       });
       lobbySeen = true;
       renderPlayers(msg.players);
-      $("share-btn").classList.remove("hidden");
       break;
     case "DECOMPTE":
-      $("share-btn").classList.add("hidden");
       stopTension();
       $("online-round").classList.add("hidden");
       $("online-feedback").innerHTML = "";
@@ -618,13 +617,12 @@ $("online-word").addEventListener("keydown", e => { if (e.key === "Enter") submi
 
 function escapeHtml(s) { return s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 $("share-btn").onclick = () => {
-  const code = $("room-code").textContent || lastCode || "";
-  const data = { title: "BacauPeril", text: "Rejoins ma partie ! Code salon : " + code, url: location.origin };
+  const data = { title: "BacauPeril", text: "Rejoins-moi sur BacauPeril ! Code d'accès : " + INVITE_CODE, url: location.origin };
   if (navigator.share) { navigator.share(data).catch(() => {}); }
   else {
     const txt = data.text + " " + data.url;
     if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
-    alert("Lien et code salon copi\u00e9s !");
+    alert("Lien et code d'accès copiés !");
   }
 };
 </script>
