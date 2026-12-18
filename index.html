@@ -430,7 +430,7 @@ $("menu-sound").onclick = () => {
 };
 renderSoundBtn();
 /* ---- Durée de tour (menu) : 5 / 10 / 15 s ---- */
-let roundTime = parseInt(localStorage.getItem("bp-time-v1"), 10) || 15;
+let roundTime = parseInt(localStorage.getItem("bp-time-v1"), 10) || 5;
 function renderTimeOpts() { document.querySelectorAll(".time-opt").forEach(b => b.classList.toggle("on", parseInt(b.dataset.t, 10) === roundTime)); }
 document.querySelectorAll(".time-opt").forEach(b => b.onclick = () => { roundTime = parseInt(b.dataset.t, 10); localStorage.setItem("bp-time-v1", roundTime); renderTimeOpts();
 /* ---- Thème de couleurs (menu) : actuel / licorne / sobre ---- */
