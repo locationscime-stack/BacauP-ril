@@ -58,7 +58,7 @@
   .share-btn:hover { transform:scale(1.06); box-shadow:0 0 30px rgba(255,45,149,.8); }
   .share-btn svg { width:.95rem; height:.95rem; stroke:#fff; fill:none; stroke-width:5; stroke-linecap:round; stroke-linejoin:round; }
   .answer-input { width:min(420px,92vw); font-size:clamp(1.4rem,6vw,1.9rem); }
-  .sound-btn { position:fixed; top:1rem; right:4.6rem; z-index:10; width:2.6rem; height:2.6rem; border-radius:50%; background:#141830; border:2px solid var(--neon); color:var(--neon); cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; box-shadow:0 0 14px rgba(0,240,255,.4); }
+  .sound-btn { position:fixed; bottom:1rem; right:1rem; z-index:10; width:2.6rem; height:2.6rem; border-radius:50%; background:#141830; border:2px solid var(--neon); color:var(--neon); cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; box-shadow:0 0 14px rgba(0,240,255,.4); }
   .sound-btn svg { width:1.3rem; height:1.3rem; }
   .sound-btn.off { border-color:#555a7a; color:#9aa3c7; box-shadow:none; }
   .credit { position:fixed; bottom:.7rem; left:1rem; z-index:10; font-size:clamp(.7rem,2.5vw,.85rem); font-weight:700; letter-spacing:.5px; opacity:.9; }
@@ -280,7 +280,7 @@ function startTension(endsAt) {
     if (!tensionEndsAt) return;
     const left = (tensionEndsAt - Date.now()) / 1000;
     if (left <= 0) { playBoom(); stopTension(); return; }
-    const progress = Math.min(1, 1 - left / 60); // 0 au debut, 1 a la fin
+    const progress = Math.min(1, 1 - left / 20); // 0 au debut, 1 a la fin
     playTick(progress);
     // intervalle de plus en plus court : 1000ms -> 130ms
     const interval = 1000 - 870 * progress;
@@ -321,8 +321,8 @@ function showLocalLetter() {
 }
 function showLocalTheme(letter) {
   $("local-theme").textContent = "THÈME : " + rand(THEMES);
-  let t = 60;
-  startTension(Date.now() + 60000);
+  let t = 20;
+  startTension(Date.now() + 20000);
   $("local-timer").classList.remove("hidden");
   $("local-timer").textContent = t + " s";
   $("local-stop").classList.remove("hidden");
