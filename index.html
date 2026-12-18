@@ -68,7 +68,7 @@
   .time-opt.on { border-color:var(--yellow); color:var(--yellow); box-shadow:0 0 10px rgba(255,212,0,.4); }
   .menu-credit { font-size:.7rem; font-weight:700; letter-spacing:.5px; text-align:center; opacity:.9; }
   .answer-input { width:min(420px,92vw); font-size:clamp(1.4rem,6vw,1.9rem); }
-  .manche-ind { position:fixed; top:3.6rem; left:50%; transform:translateX(-50%); z-index:10; font-family:'Bungee'; font-size:1rem; color:var(--yellow); letter-spacing:2px; text-shadow:0 0 12px rgba(255,212,0,.5); }
+  .manche-ind { position:fixed; top:4.6rem; left:50%; transform:translateX(-50%); z-index:10; font-family:'Bungee'; font-size:1rem; color:var(--yellow); letter-spacing:2px; text-shadow:0 0 12px rgba(255,212,0,.5); }
   .menu-label { font-size:.6rem; font-weight:700; letter-spacing:2px; color:#9aa3c7; text-transform:uppercase; text-align:center; }
   /* Thèmes de couleurs */
   @keyframes bp-rainbow { 0% { filter:hue-rotate(0deg) drop-shadow(0 0 18px rgba(255,45,149,.55)); } 100% { filter:hue-rotate(360deg) drop-shadow(0 0 18px rgba(170,45,255,.55)); } }
@@ -303,6 +303,20 @@ function playTick(strength) {
   o.connect(g); g.connect(ctx.destination);
   o.start(); o.stop(ctx.currentTime + 0.06);
 }
+function playFail() {
+  const ctx = ensureAudio(); if (!ctx || !soundOn) return;
+  // "wah wah wah wahh" descendant
+  [392, 370, 311, 233].forEach((f, i) => {
+    const o = ctx.createOscillator(); const g = ctx.createGain();
+    o.type = "sawtooth"; o.frequency.value = f;
+    const t0 = ctx.currentTime + i * 0.22;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(0.2, t0 + 0.02);
+    g.gain.linearRampToValueAtTime(0.0001, t0 + 0.2);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(t0); o.stop(t0 + 0.22);
+  });
+}
 function playBoom() {
   const ctx = ensureAudio(); if (!ctx) return;
   if (!soundOn) return;
@@ -401,7 +415,7 @@ function startTension(endsAt) {
   const loop = () => {
     if (!tensionEndsAt) return;
     const left = (tensionEndsAt - Date.now()) / 1000;
-    if (left <= 0) { playBoom(); stopTension(); return; }
+    if (left <= 0) { playFail(); stopTension(); return; }
     const progress = Math.min(1, 1 - left / dur); // 0 au debut, 1 a la fin
     playTick(progress);
     // intervalle de plus en plus court : 1000ms -> 130ms
