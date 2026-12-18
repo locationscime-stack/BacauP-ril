@@ -23,7 +23,7 @@ try {
 
 const THEMES = ["Animal","Ville","Pays","Métier","Fruit ou légume","Sport","Objet","Prénom","Marque","Film ou série","Musique","Plat","Fleur ou arbre","Vêtement","Insecte","Couleur","Capital","Monument","Boisson"];
 const LETTERS = "ABCDEFGHJKLMNPRSTVWZ".split("");
-const ROUND_TIME = 60;
+const ROUND_TIME = 20;
 const rand = a => a[Math.floor(Math.random()*a.length)];
 
 /* ---------- Salons (identique NuitNoire) ---------- */
