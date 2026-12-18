@@ -451,7 +451,7 @@ function startTension(endsAt) {
   const loop = () => {
     if (!tensionEndsAt) return;
     const left = (tensionEndsAt - Date.now()) / 1000;
-    if (left <= 0) { playFail(); stopTension(); return; }
+    if (left <= 0) { stopTension(); return; }
     const progress = Math.min(1, 1 - left / dur); // 0 au debut, 1 a la fin
     playTick(progress);
     // intervalle de plus en plus court : 1000ms -> 130ms
@@ -506,7 +506,7 @@ function showLocalTheme(letter) {
     t--;
     $("local-timer").textContent = t + " s";
     if (t <= 0) { clearInterval(localTick);
-      stopTension(); $("local-timer").textContent = "TEMPS ÉCOULÉ !"; localStopShown = false; $("local-stop").classList.add("hidden"); localWordDone(); }
+      stopTension(); playFail(); $("local-timer").textContent = "TEMPS ÉCOULÉ !"; localStopShown = false; $("local-stop").classList.add("hidden"); localWordDone(); }
   }, 1000);
 }
 function hideLocalAnswer() { $("local-timer").classList.add("hidden"); $("local-stop").classList.add("hidden"); localStopShown = false; }
@@ -738,6 +738,7 @@ function handleServer(msg) {
     case "TEMPS_ECOULE":
       stopOnlineTicker();
       stopTension();
+      playFail();
       hideOnlineAnswer();
       $("online-feedback").innerHTML = '<div class="msg-info">Temps écoulé, personne n\'a trouvé...</div>';
       break;
