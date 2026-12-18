@@ -74,6 +74,7 @@ function startRound(room) {
       broadcast(room, { type: 'THEME', theme: room.theme, letter: room.letter, endsAt: room.endsAt, round: room.round, players: publicPlayers(room) });
       room.timer = setTimeout(() => {
         broadcast(room, { type: 'TEMPS_ECOULE', letter: room.letter, theme: room.theme, round: room.round });
+        if (room.round % 10 === 0) { room.phase = 'MANCHE_FIN'; broadcast(room, { type: 'MANCHE_FIN', round: room.round }); return; }
         setTimeout(() => { if (rooms.get(room.code) && room.players.size >= 2) startRound(room); }, 1500);
       }, room.time * 1000);
     }, 2000);
@@ -117,6 +118,7 @@ function resolveVote(room) {
     p.player.score = (p.player.score || 0) + 1;
     broadcast(room, { type: 'MANCHE_GAGNEE', winner: p.player.name, word: p.word, letter: room.letter, theme: room.theme, round: room.round, players: publicPlayers(room) });
   }
+  if (room.round % 10 === 0) { room.phase = 'MANCHE_FIN'; broadcast(room, { type: 'MANCHE_FIN', round: room.round }); return; }
   setTimeout(() => { if (rooms.get(room.code) && room.players.size >= 2) startRound(room); }, 2000);
 }
 
@@ -208,6 +210,11 @@ wss.on('connection', (ws) => {
         const t = [5, 10, 15].includes(m.t) ? m.t : 15;
         room.time = t;
         broadcast(room, { type: 'LOG', text: 'Durée des manches : ' + t + ' s' });
+        break;
+      }
+      case 'CONTINUE': {
+        if (!room) return;
+        if (room.phase === 'MANCHE_FIN' && room.players.size >= 2) startRound(room);
         break;
       }
       case 'BUZZ': {
