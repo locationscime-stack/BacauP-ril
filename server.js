@@ -45,6 +45,7 @@ function newRoom() {
     round: 0, letter: '', theme: '',
     timer: null,
     endsAt: 0,
+    time: 15,
   };
   rooms.set(room.code, room);
   return room;
@@ -69,20 +70,20 @@ function startRound(room) {
     broadcast(room, { type: 'LETTRE', letter: room.letter, round: room.round });
     room.timer = setTimeout(() => {
       room.theme = rand(THEMES);
-      room.endsAt = Date.now() + ROUND_TIME * 1000;
+      room.endsAt = Date.now() + room.time * 1000;
       broadcast(room, { type: 'THEME', theme: room.theme, letter: room.letter, endsAt: room.endsAt, round: room.round, players: publicPlayers(room) });
       room.timer = setTimeout(() => {
         broadcast(room, { type: 'TEMPS_ECOULE', letter: room.letter, theme: room.theme, round: room.round });
-        setTimeout(() => { if (rooms.get(room.code) && room.players.size >= 2) startRound(room); }, 2500);
-      }, ROUND_TIME * 1000);
-    }, 3000);
+        setTimeout(() => { if (rooms.get(room.code) && room.players.size >= 2) startRound(room); }, 1500);
+      }, room.time * 1000);
+    }, 2000);
   }, 3000);
 }
 
 function tryStart(room) {
   if (room.players.size >= 2 && room.phase === 'LOBBY') {
     if (room.timer) clearTimeout(room.timer);
-    room.timer = setTimeout(() => { if (rooms.get(room.code) && room.players.size >= 2) startRound(room); }, 1500);
+    room.timer = setTimeout(() => { if (rooms.get(room.code) && room.players.size >= 2) startRound(room); }, 800);
     broadcast(room, { type: 'LOG', text: '2 joueurs atteints : la partie commence !' });
   }
 }
@@ -116,7 +117,7 @@ function resolveVote(room) {
     p.player.score = (p.player.score || 0) + 1;
     broadcast(room, { type: 'MANCHE_GAGNEE', winner: p.player.name, word: p.word, letter: room.letter, theme: room.theme, round: room.round, players: publicPlayers(room) });
   }
-  setTimeout(() => { if (rooms.get(room.code) && room.players.size >= 2) startRound(room); }, 3000);
+  setTimeout(() => { if (rooms.get(room.code) && room.players.size >= 2) startRound(room); }, 2000);
 }
 
 const server = http.createServer((req, res) => {
@@ -199,6 +200,14 @@ wss.on('connection', (ws) => {
         ws.send(JSON.stringify({ type: 'BIENVENUE', code: r.code, you: player.name, host: false }));
         broadcast(r, { type: 'LOBBY', players: publicPlayers(r), code: r.code });
         tryStart(r);
+        break;
+      }
+      case 'SET_TIME': {
+        if (ACCESS_CODE && !ws.__access) return;
+        if (!room) return;
+        const t = [5, 10, 15].includes(m.t) ? m.t : 15;
+        room.time = t;
+        broadcast(room, { type: 'LOG', text: 'Durée des manches : ' + t + ' s' });
         break;
       }
       case 'BUZZ': {
