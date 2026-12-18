@@ -68,6 +68,23 @@
   .time-opt.on { border-color:var(--yellow); color:var(--yellow); box-shadow:0 0 10px rgba(255,212,0,.4); }
   .menu-credit { font-size:.7rem; font-weight:700; letter-spacing:.5px; text-align:center; opacity:.9; }
   .answer-input { width:min(420px,92vw); font-size:clamp(1.4rem,6vw,1.9rem); }
+  .manche-ind { position:fixed; top:1.1rem; left:50%; transform:translateX(-50%); z-index:10; font-family:'Bungee'; font-size:1rem; color:var(--yellow); letter-spacing:2px; text-shadow:0 0 12px rgba(255,212,0,.5); }
+  .menu-label { font-size:.6rem; font-weight:700; letter-spacing:2px; color:#9aa3c7; text-transform:uppercase; text-align:center; }
+  /* Thèmes de couleurs */
+  body.theme-licorne { background:radial-gradient(circle at 50% 0%, #4a1f6e 0%, #1a0a2e 60%); }
+  body.theme-licorne h1 { background:linear-gradient(90deg,#ffffff,#ff9de2,#a0ffa0,#9ed6ff); -webkit-background-clip:text; background-clip:text; }
+  body.theme-licorne .big-letter { background:linear-gradient(180deg,#ffffff,#ff9de2); -webkit-background-clip:text; background-clip:text; filter:drop-shadow(0 0 25px rgba(255,157,226,.6)); }
+  body.theme-licorne .theme-text { color:#a0ffa0; text-shadow:0 0 18px rgba(160,255,160,.5); }
+  body.theme-licorne .timer-text { color:#9ed6ff; text-shadow:0 0 20px rgba(158,214,255,.6); }
+  body.theme-licorne .btn { background:linear-gradient(90deg,#ff9de2,#a0ffa0); }
+  body.theme-licorne .mode-btn:hover { border-color:#ff9de2; box-shadow:0 0 30px rgba(255,157,226,.6); }
+  body.theme-sobre { background:radial-gradient(circle at 50% 0%, #2e3450 0%, #131622 60%); }
+  body.theme-sobre h1 { background:linear-gradient(90deg,#a8c8ff,#f5c8d8,#c8e8d8); -webkit-background-clip:text; background-clip:text; text-shadow:none; }
+  body.theme-sobre .big-letter { background:linear-gradient(180deg,#a8c8ff,#f5c8d8); -webkit-background-clip:text; background-clip:text; filter:drop-shadow(0 0 20px rgba(168,200,255,.4)); }
+  body.theme-sobre .theme-text { color:#f5c8a8; text-shadow:none; }
+  body.theme-sobre .timer-text { color:#c8e8d8; text-shadow:none; }
+  body.theme-sobre .btn { background:linear-gradient(90deg,#a8c8ff,#f5c8d8); }
+  body.theme-sobre .mode-btn:hover { border-color:#a8c8ff; box-shadow:0 0 30px rgba(168,200,255,.4); }
   .credit-c { color:#fff; }
   .credit-e { color:var(--yellow); }
 </style>
@@ -78,15 +95,23 @@
   <button id="menu-toggle" class="menu-toggle" aria-label="Menu"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2.4"/><circle cx="12" cy="12" r="2.4"/><circle cx="12" cy="19" r="2.4"/></svg></button>
   <div class="menu-panel">
     <button id="menu-sound" class="menu-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path id="sound-waves" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><line id="sound-cross" x1="3" y1="3" x2="21" y2="21" style="display:none"/></svg><span id="sound-label">Son</span></button>
+    <div class="menu-label">Durée</div>
     <div class="menu-time">
       <button class="time-opt" data-t="5">5 S</button>
       <button class="time-opt" data-t="10">10 S</button>
       <button class="time-opt" data-t="15">15 S</button>
     </div>
+    <div class="menu-label">Couleurs</div>
+    <div class="menu-time">
+      <button class="time-opt theme-opt" data-th="">Actuel</button>
+      <button class="time-opt theme-opt" data-th="licorne">Licorne</button>
+      <button class="time-opt theme-opt" data-th="sobre">Sobre</button>
+    </div>
     <button id="menu-share" class="menu-item"><svg viewBox="0 0 64 72" stroke="currentColor" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 46 v12 a8 8 0 0 0 8 8 h28 a8 8 0 0 0 8 -8 v-12"/><line x1="32" y1="54" x2="32" y2="8"/><path d="M20 20 32 8 44 20"/></svg>PARTAGER</button>
     <div class="menu-credit">by <span class="credit-c">Charles</span><span class="credit-e">Etduc</span></div>
   </div>
 </div>
+<div id="manche-ind" class="manche-ind hidden"></div>
 <div id="score" class="hidden"></div>
 <button id="home-btn" class="home-btn hidden">&larr; ACCUEIL</button>
 
@@ -162,10 +187,15 @@ const $ = id => document.getElementById(id);
 const rand = a => a[Math.floor(Math.random()*a.length)];
 
 const PAGES = ["page-gate","page-mode","page-local","page-pseudo","page-rooms","page-online-game"];
+function showManche(round) {
+  $("manche-ind").textContent = "MANCHE " + Math.ceil(round / 10);
+  $("manche-ind").classList.remove("hidden");
+}
 function showPage(id) {
   PAGES.forEach(p => $(p).classList.toggle("hidden", p !== id));
   $("home-btn").classList.toggle("hidden", id === "page-gate" || id === "page-mode");
   $("score").classList.add("hidden");
+  $("manche-ind").classList.add("hidden");
   if (id === "page-rooms") startRoomWatch(); else stopRoomWatch();
   if (id === "page-mode") startZen(); else stopZen();
 }
@@ -294,7 +324,16 @@ renderSoundBtn();
 /* ---- Durée de tour (menu) : 5 / 10 / 15 s ---- */
 let roundTime = parseInt(localStorage.getItem("bp-time-v1"), 10) || 15;
 function renderTimeOpts() { document.querySelectorAll(".time-opt").forEach(b => b.classList.toggle("on", parseInt(b.dataset.t, 10) === roundTime)); }
-document.querySelectorAll(".time-opt").forEach(b => b.onclick = () => { roundTime = parseInt(b.dataset.t, 10); localStorage.setItem("bp-time-v1", roundTime); renderTimeOpts(); wsSend({type:"SET_TIME", t: roundTime}); menuClose(); });
+document.querySelectorAll(".time-opt").forEach(b => b.onclick = () => { roundTime = parseInt(b.dataset.t, 10); localStorage.setItem("bp-time-v1", roundTime); renderTimeOpts();
+/* ---- Thème de couleurs (menu) : actuel / licorne / sobre ---- */
+let colorTheme = localStorage.getItem("bp-theme-v1") || "";
+function applyColorTheme() {
+  document.body.classList.toggle("theme-licorne", colorTheme === "licorne");
+  document.body.classList.toggle("theme-sobre", colorTheme === "sobre");
+  document.querySelectorAll(".theme-opt").forEach(b => b.classList.toggle("on", (b.dataset.th || "") === colorTheme));
+}
+document.querySelectorAll(".theme-opt").forEach(b => b.onclick = () => { colorTheme = b.dataset.th || ""; localStorage.setItem("bp-theme-v1", colorTheme); applyColorTheme(); menuClose(); });
+applyColorTheme(); wsSend({type:"SET_TIME", t: roundTime}); menuClose(); });
 renderTimeOpts();
 function startTension(endsAt) {
   stopTension();
@@ -317,12 +356,15 @@ function stopTension() { if (tensionTimer) { clearTimeout(tensionTimer); tension
 
 /* ---- MODE LOCAL : tours joues uniquement ---- */
 let localRound = 0, localTimer = null, localTick = null, localStopShown = false;
-$("btn-local").onclick = () => { localRound = 0; showPage("page-local"); startLocalRound(); };
+let localManche = 1, localWords = 0;
+$("btn-local").onclick = () => { localRound = 0; localManche = 1; localWords = 0; showPage("page-local"); startLocalRound(); };
 
 function startLocalRound() {
   $("local-round").classList.add("hidden");
   $("local-feedback").innerHTML = "";
   localRound++;
+  $("manche-ind").textContent = "MANCHE " + localManche;
+  $("manche-ind").classList.remove("hidden");
   let n = 3;
   $("local-countdown").textContent = n;
   localTimer = setInterval(() => {
@@ -354,7 +396,7 @@ function showLocalTheme(letter) {
     t--;
     $("local-timer").textContent = t + " s";
     if (t <= 0) { clearInterval(localTick);
-      stopTension(); $("local-timer").textContent = "TEMPS ÉCOULÉ !"; localStopShown = false; $("local-stop").classList.add("hidden"); }
+      stopTension(); $("local-timer").textContent = "TEMPS ÉCOULÉ !"; localStopShown = false; $("local-stop").classList.add("hidden"); localWordDone(); }
   }, 1000);
 }
 function hideLocalAnswer() { $("local-timer").classList.add("hidden"); $("local-stop").classList.add("hidden"); localStopShown = false; }
@@ -363,9 +405,15 @@ $("local-stop").onclick = () => {
   stopLocalRound();
   stopTension();
   hideLocalAnswer();
-  $("local-feedback").innerHTML = '<div class="msg-ok">CHRONO ARRÊTÉ À ' + $("local-timer").textContent.replace(" s","") + ' s ! Tour suivant...</div>';
-  setTimeout(startLocalRound, 1200);
+  $("local-feedback").innerHTML = '<div class="msg-ok">CHRONO ARRÊTÉ À ' + $("local-timer").textContent.replace(" s","") + ' s !</div>';
+  localWordDone();
 };
+function localWordDone() {
+  localWords++;
+  if (localWords >= 10) { localWords = 0; localManche++; $("local-feedback").innerHTML = '<div class="msg-ok">MANCHE ' + localManche + ' !</div>'; }
+  $("manche-ind").textContent = "MANCHE " + localManche;
+  setTimeout(startLocalRound, 1200);
+}
 
 /* ---- MODE EN LIGNE : protocole NuitNoire ---- */
 let ws = null, myPseudo = "", roomWatch = null, inRoom = false, currentLetter = "";
@@ -501,9 +549,10 @@ function handleServer(msg) {
       break;
     case "DECOMPTE":
       stopTension();
+      showManche(msg.round);
       $("online-round").classList.add("hidden");
       $("online-feedback").innerHTML = "";
-      $("room-title").textContent = "MANCHE " + msg.round;
+      $("room-title").textContent = "MOT " + (((msg.round - 1) % 10) + 1) + " / 10";
       $("online-countdown").textContent = msg.n;
       replay($("online-countdown"));
       let n = msg.n;
@@ -526,7 +575,7 @@ function handleServer(msg) {
       stopOnlineTicker();
       stopTension();
       hideOnlineAnswer();
-      $("room-title").textContent = "VALIDATION · MANCHE " + msg.round;
+      $("room-title").textContent = "VALIDATION · MOT " + (((msg.round - 1) % 10) + 1) + " / 10";
       $("online-countdown").textContent = "";
       $("online-round").classList.remove("hidden");
       $("online-letter").textContent = "";
