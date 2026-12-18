@@ -66,6 +66,8 @@
   .menu-time { display:flex; gap:.35rem; }
   .time-opt { flex:1; font-family:'Bungee',cursive; font-size:.7rem; padding:.4rem 0; border:2px solid #2a2f55; border-radius:999px; background:rgba(255,255,255,.08); color:#9aa3c7; cursor:pointer; }
   .time-opt.on { border-color:var(--yellow); color:var(--yellow); box-shadow:0 0 10px rgba(255,212,0,.4); }
+  .theme-opt { font-size:1.05rem; line-height:1.25; padding:.35rem 0; }
+  .theme-opt svg { width:1.05rem; height:1.05rem; fill:currentColor; display:block; margin:0 auto; }
   .menu-credit { font-size:.7rem; font-weight:700; letter-spacing:.5px; text-align:center; opacity:.9; }
   .answer-input { width:min(420px,92vw); font-size:clamp(1.4rem,6vw,1.9rem); }
   .manche-ind { position:fixed; top:4.6rem; left:50%; transform:translateX(-50%); z-index:10; font-family:'Bungee'; font-size:1rem; color:var(--yellow); letter-spacing:2px; text-shadow:0 0 12px rgba(255,212,0,.5); }
@@ -152,9 +154,9 @@
     </div>
     <div class="menu-label">Couleurs</div>
     <div class="menu-time">
-      <button class="time-opt theme-opt" data-th="">Actuel</button>
-      <button class="time-opt theme-opt" data-th="licorne">Licorne</button>
-      <button class="time-opt theme-opt" data-th="sobre">Sobre</button>
+      <button class="time-opt theme-opt" data-th="" aria-label="Actuel" title="Actuel"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5 C15.2 7.5 16 13 16 21.5 H13.1 C13.1 15.5 12.6 11 12 8.5 C11.4 11 10.9 15.5 10.9 21.5 H8 C8 13 8.8 7.5 12 2.5 Z"/></svg></button>
+      <button class="time-opt theme-opt" data-th="licorne" aria-label="Licorne" title="Licorne">&#129412;</button>
+      <button class="time-opt theme-opt" data-th="sobre" aria-label="Sobre" title="Sobre">&#127796;</button>
     </div>
     <button id="menu-share" class="menu-item"><svg viewBox="0 0 64 72" stroke="currentColor" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 46 v12 a8 8 0 0 0 8 8 h28 a8 8 0 0 0 8 -8 v-12"/><line x1="32" y1="54" x2="32" y2="8"/><path d="M20 20 32 8 44 20"/></svg>PARTAGER</button>
     <div class="menu-credit">by <span class="credit-c">Charles</span><span class="credit-e">Etduc</span></div>
